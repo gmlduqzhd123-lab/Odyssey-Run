@@ -7,7 +7,7 @@ export const PRESET_KEY = SAVE_KEY + ':lesson-preset';
 export const PRESETS = {
   easy: {
     name: '저학년 쉬운 항해',
-    description: '속도 0.8배 · 슬라이드 한 번 눌러 유지 · 날씨 없음 · 축복 고르기 가능',
+    description: '속도 0.8배 · 숙이기 한 번 눌러 유지 · 날씨 없음 · 축복 고르기 가능',
     assist: {pace: 0.8, slideToggle: true, autoSlide: false},
     weather: false,
     blessing: true,

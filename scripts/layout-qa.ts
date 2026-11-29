@@ -1,3 +1,4 @@
+import './qa-defaults';
 import {chromium, type Page} from '@playwright/test';
 import {existsSync} from 'node:fs';
 // Finds text that is cut off by a clipping box or drawn over other text, on every menu screen,

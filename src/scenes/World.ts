@@ -966,7 +966,7 @@ export class World extends Phaser.Scene {
             ? '↑ 바람길에서 가볍게 뛰어 보세요'
             : r.x < 2100
               ? 'Space / ↑ · 점프, 한 번 더 누르면 2단 점프'
-              : '↓ 꾹 누르기 · 슬라이드';
+              : '↓ 꾹 누르기 · 숙이기';
     } else if (r.x > 22400 && r.course.mode !== 'endless') {
       captionX = 650;
       caption = this.stage === STAGES.at(-1) ? '이타카 항구가 보여요!' : '도착 항구가 보여요!';
@@ -985,17 +985,18 @@ export class World extends Phaser.Scene {
       captionX = 620;
       caption = '↑ 높은 길: 별자리와 이야기 · 아래: 안전한 길';
     }
+    // The prologue's step-by-step captions (and 처음 모드's), then an O/X gate over them.
+    const step = r.guide.filter(g => r.x >= g.x && (g.until === undefined || r.x < g.until)).at(-1);
+    // A 처음 모드 caption (with an end) only fills a quiet moment; the prologue's always shows.
+    if (step && (step.until === undefined || !caption)) {
+      captionX = 560;
+      caption = step.text;
+    }
     const gate = r.gate;
     if (gate && r.gateSaid === null && r.x >= gate.x - 1500 && r.x < gate.x) {
       const g = gateStatement(gate);
       captionX = 560;
       caption = `O/X · ${g.question} → ${g.option}\nO라면 점프해서 ⭕, X라면 그대로 달려 ❌`;
-    }
-    // The prologue's step-by-step captions.
-    const step = r.guide.filter(g => r.x >= g.x).at(-1);
-    if (step) {
-      captionX = 560;
-      caption = step.text;
     }
     if (r.course.mode === 'boss') {
       captionX = 576;
@@ -1004,7 +1005,11 @@ export class World extends Phaser.Scene {
     }
     this.drawCue(r, ry);
     this.label.setPosition((this.view.width * captionX) / 960, captionY);
-    caption = translate(caption);
+    // Line by line: a caption of a name and a hint is translated as two texts.
+    caption = caption
+      .split('\n')
+      .map(line => translate(line))
+      .join('\n');
     if (this.label.text !== caption) this.label.setText(caption);
   }
   // The comparison voyage runs along the ground beside the hero; only its distance is recorded.

@@ -12,7 +12,7 @@ import type {StageId} from '../levels/courses';
 export {settingToggle} from './html';
 import {settingToggle} from './html';
 const assistMarkup = (a: Assist) =>
-  `<section class="assist-settings"><h2>쉬운 항해</h2><label>게임 속도 <select data-assist="pace">${PACES.map(p => `<option value="${p}" ${a.pace === p ? 'selected' : ''}>${p === 1 ? '보통 (1배)' : p + '배'}</option>`).join('')}</select></label><label class="toggle"><span>슬라이드 한 번 눌러 유지</span><input type="checkbox" data-assist="slideToggle" ${a.slideToggle ? 'checked' : ''}><i aria-hidden="true"></i></label><label class="toggle"><span>버튼 하나로 항해 (자동 슬라이드)</span><input type="checkbox" data-assist="autoSlide" ${a.autoSlide ? 'checked' : ''}><i aria-hidden="true"></i></label><small>느리게 하면 시간 전체가 함께 느려져 점프 거리와 판정은 그대로예요. 점수 계산도 같아요. 슬라이드 토글은 다시 누르거나 점프하면 일어서요. 버튼 하나 모드는 낮은 문 앞에서 저절로 숙여요.</small><small>게임패드: Ⓐ 점프, Ⓑ 슬라이드, Start 일시정지, 메뉴는 방향키와 Ⓐ. 보조 스위치는 Space나 Enter 키로 설정하면 점프하고, 「버튼 하나로 항해」와 함께 쓰면 슬라이드는 저절로 해요.</small></section>`;
+  `<section class="assist-settings"><h2>쉬운 항해</h2><label>게임 속도 <select data-assist="pace">${PACES.map(p => `<option value="${p}" ${a.pace === p ? 'selected' : ''}>${p === 1 ? '보통 (1배)' : p + '배'}</option>`).join('')}</select></label><label class="toggle"><span>숙이기 한 번 눌러 유지</span><input type="checkbox" data-assist="slideToggle" ${a.slideToggle ? 'checked' : ''}><i aria-hidden="true"></i></label><label class="toggle"><span>버튼 하나로 항해 (자동 숙이기)</span><input type="checkbox" data-assist="autoSlide" ${a.autoSlide ? 'checked' : ''}><i aria-hidden="true"></i></label><small>느리게 하면 시간 전체가 함께 느려져 점프 거리와 판정은 그대로예요. 점수 계산도 같아요. 숙이기 토글은 다시 누르거나 점프하면 일어서요. 버튼 하나 모드는 낮은 문 앞에서 저절로 숙여요.</small><small>게임패드: Ⓐ 점프, Ⓑ 숙이기, Start 일시정지, 메뉴는 방향키와 Ⓐ. 보조 스위치는 Space나 Enter 키로 설정하면 점프하고, 「버튼 하나로 항해」와 함께 쓰면 숙이기는 저절로 해요.</small></section>`;
 export interface SettingsView {
   header: string;
   save: Save;
@@ -89,4 +89,8 @@ export function classPreviewMarkup(b: ClassBackup, known: Set<string>) {
 // The teacher's course balance (see storage/balance): off until turned on, on this device only.
 export function balanceToggleMarkup(on: boolean) {
   return `<section class="balance-toggle"><h2>📊 코스 균형 통계</h2><p class="muted">이 기기에서 달린 섬 항해마다 완주율과 HP를 잃은 구간을 모아요. 학생 기록·백업·점수와는 상관없고, 학생별 진행 현황 아래에 보여요.</p><div class="button-row">${on ? button('balance-off', '통계 모으기 끄기', 'secondary') : button('balance-on', '통계 모으기 켜기', 'secondary')}</div><p class="muted">${on ? '지금 모으는 중이에요.' : '지금은 모으지 않아요.'}</p></section>`;
+}
+// 처음 모드 (see storage/simple-mode) for the whole device.
+export function simpleToggleMarkup(on: boolean) {
+  return `<section class="simple-toggle"><h2>🌱 처음 모드</h2><p class="muted">첫 섬을 완주하기 전까지 화면을 단순하게 보여 줘요. 출발 버튼을 크게, 고르는 칸은 접어 두고, 달리는 화면의 글자를 줄이고, 처음 보는 말을 짧게 알려 줘요.</p><div class="button-row">${on ? button('simple-off', '처음 모드 끄기', 'secondary') : button('simple-on', '처음 모드 켜기', 'secondary')}</div><p class="muted">${on ? '켜져 있어요(첫 섬을 완주하면 저절로 꺼져요).' : '꺼져 있어요. 모든 화면을 처음부터 다 보여 줘요.'}</p></section>`;
 }

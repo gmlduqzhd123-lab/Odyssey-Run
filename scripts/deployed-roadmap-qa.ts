@@ -101,7 +101,7 @@ try {
     }
     await advance(9300);
     await p.clock.runFor(1800);
-    await expect(p.locator('.result')).toContainText('HP 손실 0회');
+    await expect(p.locator('.result')).toContainText('잃은 하트 0개');
     const save = await p.evaluate(() =>
       JSON.parse(
         localStorage.getItem(

@@ -76,9 +76,10 @@ export interface Mission {
   seconds: number;
 }
 export const MISSION_TEXT: Record<MissionKind, string> = {
-  stars: '돌발 미션! {s}초 안에 별빛 {n}개',
-  clean: '돌발 미션! {s}초 동안 상처 없이',
-  stomp: '돌발 미션! {s}초 안에 몬스터 밟기',
+  // Short enough to read in a moment while running.
+  stars: '🎯 {s}초 안에 별 {n}개!',
+  clean: '🎯 {s}초 동안 하트 지키기!',
+  stomp: '🎯 {s}초 안에 몬스터 밟기!',
 };
 export const MISSION_REWARD = 200;
 export function missionsFor(course: Course, stageIndex: number): Mission[] {

@@ -1,0 +1,32 @@
+import {C} from '../config';
+import type {Course} from './courses';
+import type {Mission} from './play-dynamics';
+// 처음 모드 captions on an ordinary run: each new thing is named once, just before it comes up,
+// in one short line (shown over the course and read by screen readers).
+export interface Caption {
+  x: number;
+  until: number;
+  text: string;
+}
+export function firstRunGuide(
+  course: Course,
+  moves: {springs: number[]; ropes: number[]; missions: Mission[]},
+): Caption[] {
+  // The course's own hints fill the first 3200 px (jump, double jump, duck).
+  const out: Caption[] = [{x: 3300, until: 4300, text: '✦ 별을 모으면 점수가 올라가요 · 하트 3개를 지켜요'}];
+  const map = course.items.find(i => i.kind === 'map' && i.x - 700 > 4300);
+  if (map) out.push({x: map.x - 700, until: map.x + 150, text: '🗺 지도 조각! 섬마다 3개 숨어 있어요'});
+  const enemy = course.enemies.find(e => e.x - 900 > 3300);
+  if (enemy) out.push({x: enemy.x - 900, until: enemy.x, text: '몬스터는 점프로 넘거나, 위에서 밟아 물리쳐요'});
+  const combo = Math.max(4200, (enemy?.x ?? 0) + 600);
+  out.push({x: combo, until: combo + 1400, text: '🔥 쉬지 않고 별을 모으면 콤보! 불꽃 막대가 차면 잠깐 무적이에요'});
+  const mission = moves.missions[0];
+  if (mission)
+    out.push({x: mission.at - 1000, until: mission.at, text: '🎯 곧 돌발 미션! 화면 위 글자를 보고 해내 보세요'});
+  const spring = moves.springs[0];
+  if (spring !== undefined) out.push({x: spring - 900, until: spring, text: '스프링은 밟기만 하면 높이 튀어 올라요'});
+  const rope = moves.ropes[0];
+  if (rope !== undefined) out.push({x: rope - 900, until: rope, text: '밧줄은 점프해서 잡아요'});
+  const length = course.length ?? C.length;
+  return out.filter(c => c.x >= 3300 && c.until <= length).sort((a, b) => a.x - b.x);
+}
