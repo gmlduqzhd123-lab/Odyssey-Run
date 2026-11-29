@@ -98,19 +98,19 @@ try {
   await p.locator('[data-setting="music"]').uncheck();
   await p.locator('[data-setting="sfx"]').uncheck();
   await p.evaluate(() => localStorage.setItem('another-app', 'keep'));
-  let saved = await p.evaluate(() => Object.entries(localStorage));
+  let saved = await p.evaluate(() => Object.entries(localStorage).sort((a, b) => a[0].localeCompare(b[0])));
   await tap('[data-action="offline"]');
   await expect(p.locator('.offline-page')).toContainText('다운로드 준비됨');
   deny = true;
   await tap('[data-action="download-stage:beach"]');
   await expect(p.locator('.offline-page .daily-card [role="status"]')).toContainText('완료하지 못', {timeout: 60000});
   await expect(p.locator('.trial-card').first()).toContainText('아직 다운로드 전');
-  expect(await p.evaluate(() => Object.entries(localStorage))).toEqual(saved);
+  expect(await p.evaluate(() => Object.entries(localStorage).sort((a, b) => a[0].localeCompare(b[0])))).toEqual(saved);
   deny = false;
   results.push({failedDownloadPreservesSave: true, partialDownloadNotMarkedComplete: true});
   await tap('[data-action="download-stage:beach"]');
   await expect(p.locator('.trial-card').first()).toContainText('오프라인 이용 가능', {timeout: 120000});
-  saved = await p.evaluate(() => Object.entries(localStorage));
+  saved = await p.evaluate(() => Object.entries(localStorage).sort((a, b) => a[0].localeCompare(b[0])));
   // A second tab is already open when the new version arrives (a tab opened afterwards would
   // apply it on start, which is checked at the end), and is mid-run when the update is tried.
   const p2 = await c.newPage();
@@ -128,12 +128,12 @@ try {
   await p2.locator('[data-action="stage:beach"]').tap();
   await p2.locator('[data-action="start"]').tap();
   await p2.waitForSelector('.play-ui');
-  saved = await p.evaluate(() => Object.entries(localStorage));
+  saved = await p.evaluate(() => Object.entries(localStorage).sort((a, b) => a[0].localeCompare(b[0])));
   await tap('[data-action="offline-refresh"]');
   await expect(p.locator('.daily-card')).toContainText('새 버전이 준비됐어요');
   await tap('[data-action="update"]');
   await expect(p.locator('.daily-card')).toContainText('다른 탭에서 항해', {timeout: 10000});
-  expect(await p.evaluate(() => Object.entries(localStorage))).toEqual(saved);
+  expect(await p.evaluate(() => Object.entries(localStorage).sort((a, b) => a[0].localeCompare(b[0])))).toEqual(saved);
   results.push({busyOtherTabBlocksUpdate: true});
   await p2.locator('[data-action="pause"]').first().tap();
   await p2.locator('[data-action="islands"]').tap();
@@ -145,7 +145,7 @@ try {
     .toContain('odyssey-run-v:/Odyssey-Run/:' + versionB + '-core');
   const names = await p.evaluate(() => caches.keys());
   expect(names.some(n => n.includes(versionA))).toBe(false);
-  expect(await p.evaluate(() => Object.entries(localStorage))).toEqual(saved);
+  expect(await p.evaluate(() => Object.entries(localStorage).sort((a, b) => a[0].localeCompare(b[0])))).toEqual(saved);
   results.push({idleUpdateReloads: true, oldScopedCachesRemoved: true, saveAndOtherAppPreserved: true});
   await tap('[data-action="settings"]');
   await tap('[data-action="offline"]');
@@ -167,7 +167,7 @@ try {
     .poll(() => p3.evaluate(() => caches.keys()).catch(() => [] as string[]), {timeout: 30000})
     .toContain('odyssey-run-v:/Odyssey-Run/:' + versionC + '-core');
   await p3.waitForSelector('.home', {timeout: 30000});
-  expect(await p3.evaluate(() => Object.entries(localStorage))).toEqual(saved);
+  expect(await p3.evaluate(() => Object.entries(localStorage).sort((a, b) => a[0].localeCompare(b[0])))).toEqual(saved);
   results.push({waitingVersionAppliedOnOpen: true});
   // An installed app is mostly resumed, not reopened: coming back to the screen looks for a new
   // version and applies it at the home screen.
@@ -183,7 +183,7 @@ try {
     .poll(() => p3.evaluate(() => caches.keys()).catch(() => [] as string[]), {timeout: 60000})
     .toContain('odyssey-run-v:/Odyssey-Run/:' + versionD + '-core');
   await p3.waitForSelector('.home', {timeout: 30000});
-  expect(await p3.evaluate(() => Object.entries(localStorage))).toEqual(saved);
+  expect(await p3.evaluate(() => Object.entries(localStorage).sort((a, b) => a[0].localeCompare(b[0])))).toEqual(saved);
   results.push({newVersionAppliedOnResume: true});
   await p3.close();
   await p.screenshot({path: 'artifacts/roadmap-update.png'});

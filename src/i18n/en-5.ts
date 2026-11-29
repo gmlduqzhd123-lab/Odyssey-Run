@@ -1385,4 +1385,10 @@ export const EN_5: Record<string, string> = {
   'O라면 점프해서 ⭕, X라면 그대로 달려 ❌': 'If true, jump for ⭕; if false, keep running into ❌',
   '새 최고 기록!': 'new best!',
   '· 새 최고 기록!': '· new best!',
+  '잃은 하트 {x}개 · 별빛 {x}개 · {x}m / {x}m': 'Hearts lost {x} · starlight {x} · {x}m / {x}m',
+  '별빛 {x} · 지도 {x} · 잃은 하트 {x}개': 'Starlight {x} · maps {x} · hearts lost {x}',
+  '별빛 {n} · 잃은 하트 {n}개': 'Starlight {n} · hearts lost {n}',
+  '{n}점 · 별빛 {n} · 잃은 하트 {n}개': '{n} points · starlight {n} · hearts lost {n}',
+  '{n}m · 별빛 {n} · 잃은 하트 {n}개': '{n} m · {n} starlight · {n} hearts lost',
+  '⛓ 최고 콤보 {n} · 콤보 점수 {n} · 새 최고 기록!': '⛓ Best combo {n} · Combo points {n} · new best!',
 };

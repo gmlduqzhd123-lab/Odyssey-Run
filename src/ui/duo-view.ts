@@ -35,14 +35,14 @@ const courseLine = (d: Duo) =>
     : `${COURSES[d.stage].name} · 기본 항로 · 약 75초`;
 // After the first of two turns.
 export const duoTurnMarkup = (d: Duo, r: RunResult) =>
-  `<div class="veil"><section class="panel result special-result"><span class="eyebrow">TWO SAILORS · 1 / 2</span><h1 tabindex="-1">‘${esc(d.names[0])}’ ${r.score.toLocaleString()}점</h1><p>별빛 ${r.stars} · 지도 ${r.maps.length} · HP 손실 ${r.hpLoss}회</p>${button('duo-next', `‘${esc(d.names[1])}’ 차례로 →`, 'primary large')}${button('duo', '그만두기', 'secondary')}</section></div>`;
+  `<div class="veil"><section class="panel result special-result"><span class="eyebrow">TWO SAILORS · 1 / 2</span><h1 tabindex="-1">‘${esc(d.names[0])}’ ${r.score.toLocaleString()}점</h1><p>별빛 ${r.stars} · 지도 ${r.maps.length} · 잃은 하트 ${r.hpLoss}개</p>${button('duo-next', `‘${esc(d.names[1])}’ 차례로 →`, 'primary large')}${button('duo', '그만두기', 'secondary')}</section></div>`;
 export function duoTeamMarkup(d: Duo) {
   const [x, y] = d.scores,
     lead =
       x.score === y.score
         ? '똑같은 점수예요!'
         : `‘${esc(d.names[x.score > y.score ? 0 : 1])}’ ${Math.abs(x.score - y.score).toLocaleString()}점 앞섰어요`;
-  return `<div class="veil"><section class="panel result special-result"><span class="eyebrow">TWO SAILORS · ${COURSES[d.stage].name}</span><h1 tabindex="-1">팀 점수 ${(x.score + y.score).toLocaleString()}</h1><div class="duo-scores">${d.names.map((n, i) => `<p><b translate="no">${esc(n)}</b> ${d.scores[i].score.toLocaleString()}점 · 별빛 ${d.scores[i].stars} · HP 손실 ${d.scores[i].hpLoss}회</p>`).join('')}</div><p>${lead}</p><p class="muted">둘이서 달린 기록은 기록·해금에 반영하지 않아요.</p><div class="button-row">${button('duo-again', '같은 둘이 다시', 'primary')}${button('duo', '새로 정하기', 'secondary')}${button('challenges', '특별 항해', 'secondary')}</div></section></div>`;
+  return `<div class="veil"><section class="panel result special-result"><span class="eyebrow">TWO SAILORS · ${COURSES[d.stage].name}</span><h1 tabindex="-1">팀 점수 ${(x.score + y.score).toLocaleString()}</h1><div class="duo-scores">${d.names.map((n, i) => `<p><b translate="no">${esc(n)}</b> ${d.scores[i].score.toLocaleString()}점 · 별빛 ${d.scores[i].stars} · 잃은 하트 ${d.scores[i].hpLoss}개</p>`).join('')}</div><p>${lead}</p><p class="muted">둘이서 달린 기록은 기록·해금에 반영하지 않아요.</p><div class="button-row">${button('duo-again', '같은 둘이 다시', 'primary')}${button('duo', '새로 정하기', 'secondary')}${button('challenges', '특별 항해', 'secondary')}</div></section></div>`;
 }
 // The second sailor's score line and buttons in the lower half.
 export const secondHudMarkup = (name: string) =>

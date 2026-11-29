@@ -1370,4 +1370,10 @@ export const VI_5: Record<string, string> = {
   'O라면 점프해서 ⭕, X라면 그대로 달려 ❌': 'Đúng thì nhảy lấy ⭕, sai thì cứ chạy vào ❌',
   '새 최고 기록!': 'kỷ lục mới!',
   '· 새 최고 기록!': '· kỷ lục mới!',
+  '잃은 하트 {x}개 · 별빛 {x}개 · {x}m / {x}m': 'Mất {x} tim · ánh sao {x} · {x}m / {x}m',
+  '별빛 {x} · 지도 {x} · 잃은 하트 {x}개': 'Ánh sao {x} · bản đồ {x} · mất {x} tim',
+  '별빛 {n} · 잃은 하트 {n}개': 'Ánh sao {n} · mất {n} tim',
+  '{n}점 · 별빛 {n} · 잃은 하트 {n}개': '{n} điểm · ánh sao {n} · mất {n} tim',
+  '{n}m · 별빛 {n} · 잃은 하트 {n}개': '{n} m · {n} ánh sao · mất {n} tim',
+  '⛓ 최고 콤보 {n} · 콤보 점수 {n} · 새 최고 기록!': '⛓ Combo cao nhất {n} · điểm combo {n} · kỷ lục mới!',
 };
