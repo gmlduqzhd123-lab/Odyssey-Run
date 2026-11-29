@@ -1,3 +1,4 @@
+import './qa-defaults';
 import {chromium, expect} from '@playwright/test';
 import {writeFile} from 'node:fs/promises';
 import {routeInputs} from './check-routes';
@@ -76,7 +77,7 @@ try {
   await p.waitForSelector('.result');
   const elapsedMs = Date.now() - start;
   await expect(p.locator('.result')).toContainText('멋진 항해였어요!');
-  await expect(p.locator('.result')).toContainText('HP 손실 0회');
+  await expect(p.locator('.result')).toContainText('잃은 하트 0개');
   await expect(p.locator('.result')).toContainText('영구 지도 3/3');
   await p.screenshot({path: `artifacts/${prefix}-result.png`});
   const record = await p.evaluate(() => {

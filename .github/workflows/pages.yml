@@ -81,6 +81,8 @@ jobs:
             run: QA_URL="http://localhost:4176$PAGES_BASE" QA_LANGS=en QA_SHARD=1/2 npm run test:layout
           - suite: layout-en-2
             run: QA_URL="http://localhost:4176$PAGES_BASE" QA_LANGS=en QA_SHARD=2/2 npm run test:layout
+          - suite: simple
+            run: QA_URL="http://localhost:4176$PAGES_BASE" npm run test:simple && QA_URL="http://localhost:4176$PAGES_BASE" QA_LANG=en npm run test:simple
           - suite: access
             run: QA_URL="http://localhost:4176$PAGES_BASE" npm run test:access
           # Bundle and offline-core size, and a 4× slower CPU opening the game and running.

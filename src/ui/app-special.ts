@@ -414,6 +414,6 @@ export const specialMethods = {
     const events = this.run?.damageLog ?? [];
     if (!events.length) return '';
     const last = damageGuidance(events.at(-1)!);
-    return `<section class="damage-summary"><h2>다음 항해의 힌트</h2><p>마지막 HP 손실: <b>${last.name}</b> · ${last.meters}m 지점</p><p>${last.hint}</p><small>방패 방어는 HP 손실에 포함하지 않아요. 회복해도 피해 이력은 남아요.</small></section>`;
+    return `<section class="damage-summary"><h2>다음 항해의 힌트</h2><p>마지막으로 하트를 잃은 곳: <b>${last.name}</b> · ${last.meters}m</p><p>${last.hint}</p></section>`;
   },
 };

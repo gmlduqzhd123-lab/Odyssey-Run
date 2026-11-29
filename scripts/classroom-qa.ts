@@ -1,3 +1,4 @@
+import './qa-defaults';
 import {chromium, type BrowserContext, type Page} from '@playwright/test';
 import {existsSync, readFileSync} from 'node:fs';
 import {mkdtemp, writeFile} from 'node:fs/promises';

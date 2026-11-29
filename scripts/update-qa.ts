@@ -1,3 +1,4 @@
+import './qa-defaults';
 import {createServer} from 'node:http';
 import {readFile, writeFile} from 'node:fs/promises';
 import {extname, resolve} from 'node:path';

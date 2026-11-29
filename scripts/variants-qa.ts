@@ -147,7 +147,7 @@ try {
       await advance(23400);
       await p.clock.runFor(2500);
       await expect(p.locator('.result')).toBeVisible();
-      await expect(p.locator('.result')).toContainText('HP 손실 0회');
+      await expect(p.locator('.result')).toContainText('잃은 하트 0개');
       await expect(p.locator('.course-result-label')).toHaveText(VARIANT_LABELS[stage][variant].name);
       const save = await records(),
         record = save.courses[courseKey(stage, variant)];

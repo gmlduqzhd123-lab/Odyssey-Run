@@ -183,7 +183,8 @@ export class Runner {
   // Athena's second block with one shield.
   private aegis = 0;
   // The prologue's step-by-step captions (see levels/prologue).
-  guide: {x: number; text: string}[] = [];
+  // Step captions (the prologue, 처음 모드): each from x, until the next or its own end.
+  guide: {x: number; text: string; until?: number}[] = [];
   readonly adventure;
   goal: GoalId;
   constellations = new Set<string>();

@@ -27,7 +27,7 @@ export function codexPage(header: string, found: Set<string>) {
       }),
   ).join(
     '',
-  )}</div><div class="page-foot"><span>${found.size === TOTAL_MAPS ? '모든 지도가 모였어요. 당신만의 오디세이가 완성됐네요.' : '지도는 기본 경로, 2단 점프 경로, 슬라이드 경로에서 찾을 수 있어요.'}</span>${button('islands', '탐험하기 →', 'text-button')}</div></div>`;
+  )}</div><div class="page-foot"><span>${found.size === TOTAL_MAPS ? '모든 지도가 모였어요. 당신만의 오디세이가 완성됐네요.' : '지도는 기본 경로, 2단 점프 경로, 숙이기 경로에서 찾을 수 있어요.'}</span>${button('islands', '탐험하기 →', 'text-button')}</div></div>`;
 }
 
 export function landscapesPage(header: string) {

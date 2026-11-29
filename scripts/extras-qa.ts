@@ -1,3 +1,4 @@
+import './qa-defaults';
 import {existsSync} from 'node:fs';
 import {mkdir, writeFile} from 'node:fs/promises';
 import {chromium, expect} from '@playwright/test';

@@ -1,3 +1,4 @@
+import './qa-defaults';
 import {chromium, webkit, expect, type Page} from '@playwright/test';
 import {writeFile} from 'node:fs/promises';
 import {routeInputs} from './check-routes';
@@ -240,7 +241,7 @@ try {
       await advance(23400);
       await p.clock.runFor(2500);
       await expect(p.locator('.result')).toBeVisible();
-      await expect(p.locator('.result')).toContainText('HP 손실 0회');
+      await expect(p.locator('.result')).toContainText('잃은 하트 0개');
       await expect(p.locator('.result')).toContainText('영구 지도 3/3');
       await p.screenshot({path: `artifacts/${phase}-touch-${id}-result.png`});
       routes.push({id, text: await p.locator('.result').innerText()});

@@ -1,3 +1,4 @@
+import './qa-defaults';
 import {chromium, expect} from '@playwright/test';
 import {existsSync} from 'node:fs';
 import {writeFile} from 'node:fs/promises';
@@ -123,7 +124,7 @@ try {
     }
     await advance(23700);
     await p.clock.runFor(1800);
-    await expect(p.locator('.result')).toContainText('HP 손실 0회');
+    await expect(p.locator('.result')).toContainText('잃은 하트 0개');
     results.push({offlineComplete: id});
     await p.screenshot({path: `artifacts/${prefix}-${id}-result.png`});
     await tap('[data-action="islands"]');

@@ -1,3 +1,4 @@
+import './qa-defaults';
 import {chromium, expect, type Page} from '@playwright/test';
 import {existsSync} from 'node:fs';
 // Accessibility paths end to end: a gamepad (faked through navigator.getGamepads) moves through

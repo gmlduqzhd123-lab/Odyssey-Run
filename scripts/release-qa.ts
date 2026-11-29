@@ -1,3 +1,4 @@
+import './qa-defaults';
 import {existsSync} from 'node:fs';
 import {chromium, webkit, expect, type Page} from '@playwright/test';
 import {readFile, writeFile, mkdir} from 'node:fs/promises';
@@ -195,7 +196,7 @@ try {
       await finishCount();
     }
     await drive(routeInputs(id, 'upper', true));
-    await expect(p.locator('.result')).toContainText('HP 손실 0회');
+    await expect(p.locator('.result')).toContainText('잃은 하트 0개');
     expect((await save()).stages[id].complete).toBe(true);
     await p.screenshot({path: `artifacts/${prefix}-normal-${id}.png`});
     results.push({normal: id, record: (await save()).stages[id]});
@@ -221,7 +222,7 @@ try {
     await tap('[data-action="start"]');
     await finishCount();
     await drive(bossInputs(id), 9600);
-    await expect(p.locator('.result')).toContainText('HP 손실 0회');
+    await expect(p.locator('.result')).toContainText('잃은 하트 0개');
     expect((await save()).expeditions.bosses[id].complete).toBe(true);
     await p.screenshot({path: `artifacts/${prefix}-boss-${id}.png`});
     results.push({boss: id, record: (await save()).expeditions.bosses[id]});
@@ -251,7 +252,7 @@ try {
   await finishCount();
   await p.clock.runFor(45000);
   await expect(p.locator('.result')).toBeVisible();
-  await expect(p.locator('.damage-summary')).toContainText('마지막 HP 손실');
+  await expect(p.locator('.damage-summary')).toContainText('마지막으로 하트를 잃은 곳');
   await p.screenshot({path: `artifacts/${prefix}-damage.png`});
   await tap('[data-action="islands"]');
   await tap('[data-action="home"]');

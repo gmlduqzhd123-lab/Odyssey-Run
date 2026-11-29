@@ -4506,3 +4506,84 @@ body {
 .prologue-link {
   margin-top: 6px;
 }
+
+/* 처음 모드 (until the first island is finished): fewer things on screen at once. */
+#app[data-simple] .edition,
+#app[data-simple] .adventure-hud,
+#app[data-simple] .island-card .card-copy .eyebrow,
+#app[data-simple] .hero-caption > span {
+  display: none;
+}
+.first-hint {
+  margin: 10px 0 0;
+  font-size: clamp(12px, 1.3cqw, 18px);
+  font-weight: 700;
+  color: #2f5d6e;
+}
+.home-more {
+  flex-wrap: wrap;
+  row-gap: 6px;
+}
+.home-more > summary,
+.more-options > summary,
+.result-more > summary {
+  cursor: pointer;
+  font-weight: 700;
+  padding: 6px 14px;
+  border: 1px solid #47666b66;
+  border-radius: 999px;
+  width: fit-content;
+}
+.home-more > summary {
+  list-style: none;
+}
+.prologue-card {
+  margin: 14px 0 6px;
+  padding: 18px 22px;
+  border: 3px solid #caa563;
+  border-radius: 18px;
+  background: #fbf0d4;
+  max-width: 620px;
+}
+.prologue-card h2 {
+  margin: 0 0 6px;
+  font-size: clamp(18px, 2cqw, 26px);
+}
+.prologue-card p {
+  margin: 0 0 12px;
+}
+.prepare.simple [data-action='start'] {
+  margin-top: 18px;
+}
+.more-options {
+  margin-top: 22px;
+  text-align: left;
+}
+.more-options[open] > summary {
+  margin-bottom: 14px;
+}
+.star-checklist {
+  list-style: none;
+  margin: 6px auto 12px;
+  padding: 0;
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 6px 16px;
+  font-size: 14px;
+  color: #6c7f80;
+}
+.star-checklist li.ok {
+  color: #9a6b12;
+  font-weight: 700;
+}
+.result-more {
+  margin: 12px 0;
+}
+.result-more[open] > summary {
+  margin-bottom: 10px;
+}
+#fever > b {
+  margin-right: 4px;
+  font-weight: 400;
+}

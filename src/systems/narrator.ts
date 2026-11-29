@@ -8,6 +8,18 @@ export function sentences(text: string) {
     .map(s => s.trim())
     .filter(s => /[\p{L}\p{N}]/u.test(s));
 }
+// One short line read aloud now (an O/X question in 처음 모드); quietly nothing without voices.
+export function sayAloud(text: string) {
+  if (!canNarrate()) return;
+  try {
+    const u = new SpeechSynthesisUtterance(text),
+      lang = document.documentElement.lang || 'ko';
+    u.lang = lang;
+    u.rate = 1.05;
+    speechSynthesis.cancel();
+    speechSynthesis.speak(u);
+  } catch {}
+}
 export class Narrator {
   private queue: HTMLElement[] = [];
   private originals = new Map<HTMLElement, string>();
