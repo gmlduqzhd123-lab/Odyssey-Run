@@ -4611,5 +4611,5 @@ body {
   border-radius: 36px;
 }
 #shell .play-ui .control.jump span {
-  font-size: calc(var(--jump-size) * 0.42);
+  font-size: calc(var(--jump-size) * 0.3);
 }

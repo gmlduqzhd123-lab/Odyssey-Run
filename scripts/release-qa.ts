@@ -139,7 +139,10 @@ try {
   await finishCount();
   const jb = (await p.locator('[data-control="jump"]').boundingBox())!,
     sb = (await p.locator('[data-control="slide"]').boundingBox())!;
-  expect(jb.width).toBe(96);
+  // The chosen size (96) is the duck button's; jump is about 1.45 times it, up to 32% of the height.
+  const vh = p.viewportSize()!.height;
+  expect(sb.width).toBe(96);
+  expect(jb.width).toBeCloseTo(Math.min(96 * 1.45, vh * 0.32), 0);
   expect(jb.x).toBeLessThan(sb.x);
   await input('jump');
   await p.clock.runFor(1100);
