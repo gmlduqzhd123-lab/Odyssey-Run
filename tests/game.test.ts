@@ -467,13 +467,15 @@ test('expansion leaves score/save v1 compatible; six monsters and all eight item
   for (const id of STAGES) {
     const c = COURSES[id];
     assert.equal(c.enemies.length, id === 'cave' ? 9 : id === 'strait' ? 5 : 7);
-    assert.equal(c.items.length, id === 'circe' ? 119 : 117);
+    // 100 stars, 3 maps, one each of the seven power-ups and two compasses (checkpoints); Circe's moly.
+    assert.equal(c.items.length, id === 'circe' ? 113 : 111);
     for (const e of c.enemies) {
       kinds.add(e.kind);
       assert.ok(!c.obstacles.some(o => Math.abs(o.x - e.x) < 200));
       assert.ok(!c.gaps.some(g => e.x > g.x - 250 && e.x < g.x + g.w + 250));
     }
-    for (const kind of ['trident', 'lantern', 'compass']) assert.equal(c.items.filter(i => i.kind === kind).length, 2);
+    for (const kind of ['trident', 'lantern', 'compass'])
+      assert.equal(c.items.filter(i => i.kind === kind).length, kind === 'compass' ? 2 : 1);
     for (const i of c.items.filter(i => i.kind === 'compass')) {
       assert.ok(i.checkpoint !== undefined && i.checkpoint < i.x);
       assert.ok(!c.obstacles.some(o => o.x >= i.checkpoint! && o.x < i.checkpoint! + 400));
@@ -488,9 +490,10 @@ test('expansion leaves score/save v1 compatible; six monsters and all eight item
 });
 test('trident holds one charge, defeats a monster once and adds no score', () => {
   const r = playing(),
-    powers = r.course.items.filter(i => i.kind === 'trident');
-  r.collect(powers[0]);
-  r.collect(powers[1]);
+    trident = r.course.items.find(i => i.kind === 'trident')!;
+  // A second trident (as on courses that had two) does not add a second charge.
+  r.collect(trident);
+  r.collect({...trident, id: trident.id + '-again'});
   assert.equal(r.trident, true);
   assert.equal(r.points, 0);
   r.x = 7300;
@@ -507,10 +510,10 @@ test('trident holds one charge, defeats a monster once and adds no score', () =>
 });
 test('lantern refreshes to six seconds, freezes paused, and only repels air threats and thrown rocks', () => {
   const r = playing(),
-    p = r.course.items.filter(i => i.kind === 'lantern');
-  r.collect(p[0]);
+    lantern = r.course.items.find(i => i.kind === 'lantern')!;
+  r.collect(lantern);
   r.lantern = 2;
-  r.collect(p[1]);
+  r.collect({...lantern, id: lantern.id + '-again'});
   assert.equal(r.lantern, 6);
   r.state = 'paused';
   step(r, 10);

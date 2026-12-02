@@ -1391,4 +1391,6 @@ export const EN_5: Record<string, string> = {
   '{n}점 · 별빛 {n} · 잃은 하트 {n}개': '{n} points · starlight {n} · hearts lost {n}',
   '{n}m · 별빛 {n} · 잃은 하트 {n}개': '{n} m · {n} starlight · {n} hearts lost',
   '⛓ 최고 콤보 {n} · 콤보 점수 {n} · 새 최고 기록!': '⛓ Best combo {n} · Combo points {n} · new best!',
+  '빨간 ❗가 붙은 건 몬스터: 점프로 넘거나 위에서 밟아요': 'A red ❗ means a monster: jump over it or land on top',
+  '금빛 동그라미 안은 먹으면 좋은 아이템이에요': 'Things in a gold circle are good items to grab',
 };

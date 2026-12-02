@@ -17,7 +17,10 @@ export function firstRunGuide(
   const map = course.items.find(i => i.kind === 'map' && i.x - 700 > 4300);
   if (map) out.push({x: map.x - 700, until: map.x + 150, text: '🗺 지도 조각! 섬마다 3개 숨어 있어요'});
   const enemy = course.enemies.find(e => e.x - 900 > 3300);
-  if (enemy) out.push({x: enemy.x - 900, until: enemy.x, text: '몬스터는 점프로 넘거나, 위에서 밟아 물리쳐요'});
+  if (enemy)
+    out.push({x: enemy.x - 900, until: enemy.x, text: '빨간 ❗가 붙은 건 몬스터: 점프로 넘거나 위에서 밟아요'});
+  const power = course.items.find(i => !['star', 'map'].includes(i.kind) && i.x - 800 > 3300);
+  if (power) out.push({x: power.x - 800, until: power.x, text: '금빛 동그라미 안은 먹으면 좋은 아이템이에요'});
   const combo = Math.max(4200, (enemy?.x ?? 0) + 600);
   out.push({x: combo, until: combo + 1400, text: '🔥 쉬지 않고 별을 모으면 콤보! 불꽃 막대가 차면 잠깐 무적이에요'});
   const mission = moves.missions[0];

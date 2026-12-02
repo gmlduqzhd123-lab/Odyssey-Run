@@ -896,6 +896,7 @@ export class World extends Phaser.Scene {
       if (x < 50 || x > this.view.width - 30) return;
       fx.fillStyle(0xe8be72, 0.7).fillTriangle(x, 300, x - 6, 310, x + 6, 310);
     });
+    this.drawKinds(r, cam, rt, reduced);
     drawAdventure(this.layers, r, cam, reduced);
     this.drawExtras(r, cam, rt);
     drawMoves(this.layers, r, cam, rt, ry);
@@ -1161,25 +1162,41 @@ export class World extends Phaser.Scene {
     }
     if (sx !== 1 || sy !== 1) this.hero.setScale(this.hero.scaleX * sx, this.hero.scaleY * sy);
   }
-  // The moving camera: zoom out a little high in the air, in the wind and in fever, in a little at
-  // a boss's first steps, and a short shake on a hit. Still with reduced motion.
-  private camera(r?: Runner, ry: number = C.ground, reduced = true) {
+  // Things to take and things to avoid never look alike: power-ups and maps sit in a gold bubble
+  // (it breathes gently, still with reduced motion), and every monster carries a red ring at its
+  // feet and a red 「!」 badge above it (a shape as well as a colour, for colour-blind players).
+  private drawKinds(r: Runner, cam: number, rt: number, reduced: boolean) {
+    const fx = this.layers.fx,
+      t = reduced ? 0.5 : Math.sin(rt * 4) * 0.5 + 0.5;
+    for (const item of r.course.items) {
+      if (item.kind === 'star' || r.collected.has(item.id)) continue;
+      if (item.kind === 'shield' && r.rule === 'no-shield') continue;
+      const x = item.x - cam;
+      if (x < -40 || x > this.view.width + 40) continue;
+      fx.fillStyle(0xffe08a, 0.14 + 0.08 * t).fillCircle(x, item.y, 30);
+      fx.lineStyle(3, 0xffcf57, 0.9).strokeCircle(x, item.y, 30 + 2 * t);
+    }
+    for (const e of r.enemyStates) {
+      if (!e.active || e.defeated || e.repelled) continue;
+      const x = e.x - cam;
+      if (x + e.w < -40 || x > this.view.width + 40) continue;
+      const mid = x + e.w / 2;
+      fx.lineStyle(3, 0xd8352a, 0.9).strokeEllipse(mid, e.y + e.h + 3, e.w + 16, 16);
+      const by = Math.max(18, e.y - 20);
+      fx.fillStyle(0xd8352a, 1).fillCircle(mid, by, 11);
+      fx.lineStyle(2, 0xffffff, 1).strokeCircle(mid, by, 11);
+      fx.fillStyle(0xffffff, 1)
+        .fillRect(mid - 1.5, by - 6, 3, 7)
+        .fillCircle(mid, by + 5, 1.8);
+    }
+  }
+  // The camera holds still (only a short shake on a hit, none with reduced motion). It used to zoom
+  // out high in the air; zooming about the screen's centre slid the course backwards under a jump.
+  private camera(r?: Runner, _ry: number = C.ground, reduced = true) {
     const cam = this.cameras?.main;
     if (!cam) return;
-    let target = 1;
-    if (r && !reduced && r.state === 'playing') {
-      const inWind = r.course.winds.some(w => r.x > w.x && r.x < w.x + w.w);
-      target =
-        r.course.mode === 'boss' && r.x < 900
-          ? 1.05
-          : (!r.grounded && ry < 310) || inWind
-            ? 0.93
-            : r.fever > 0
-              ? 0.96
-              : 1;
-    }
-    if (reduced) this.shake = 0;
-    this.zoom = r ? this.zoom + (target - this.zoom) * Math.min(1, this.frameDelta * 3) : 1;
+    if (reduced || !r) this.shake = 0;
+    this.zoom = 1;
     const shake = this.shake > 0 ? (this.shake / 0.25) * 6 : 0;
     if (this.shake > 0) this.shake -= this.frameDelta;
     cam

@@ -228,7 +228,12 @@ function build(id: StageId): Course {
     {id: `${id}-map-3`, kind: 'map', x: p.gates[1] + 80, y: 421},
   );
   const powers: ItemKind[] = ['shield', 'wings', 'magnet', 'apple', 'shield', 'wings', 'magnet', 'apple'];
-  powers.forEach((kind, i) => items.push({id: `${id}-${kind}-${i}`, kind, x: 1900 + i * 2700, y: 395}));
+  // One of each power-up (fewer things on the course for a young player): the shield early, the
+  // wings and magnet close enough to fly together, and an apple near the end. IDs are unchanged.
+  const keepPower = [0, 1, 2, 7];
+  powers.forEach((kind, i) => {
+    if (keepPower.includes(i)) items.push({id: `${id}-${kind}-${i}`, kind, x: 1900 + i * 2700, y: 395});
+  });
   const groundKinds: Record<StageId, EnemyKind[]> = {
     beach: ['crab', 'scylla', 'crab', 'scylla'],
     cave: ['stone', 'cyclops', 'stone', 'cyclops'],
@@ -267,15 +272,20 @@ function build(id: StageId): Course {
     strait: {trident: [4200, 15100], lantern: [12900, 17800], compass: [7800, 16800]},
     palace: {trident: [4200, 15100], lantern: [12900, 17800], compass: [7800, 16800]},
   };
+  // One trident (kept until used, so the lantern later still makes the pair) and one lantern; both
+  // compasses stay, since they are the checkpoints a fall returns to.
+  const keepExtra: Record<'trident' | 'lantern' | 'compass', number[]> = {trident: [0], lantern: [0], compass: [0, 1]};
   for (const kind of ['trident', 'lantern', 'compass'] as const)
     extra[id][kind].forEach((x, i) =>
-      items.push({
-        id: `${id}-${kind}-extra-${i + 1}`,
-        kind,
-        x,
-        y: id === 'wind' && kind === 'lantern' && i === 0 ? 421 : 395,
-        ...(kind === 'compass' ? {checkpoint: x - 80} : {}),
-      }),
+      !keepExtra[kind].includes(i)
+        ? undefined
+        : items.push({
+            id: `${id}-${kind}-extra-${i + 1}`,
+            kind,
+            x,
+            y: id === 'wind' && kind === 'lantern' && i === 0 ? 421 : 395,
+            ...(kind === 'compass' ? {checkpoint: x - 80} : {}),
+          }),
     );
   const adventure = ADVENTURE_PLANS[id];
   platforms.push({

@@ -454,7 +454,9 @@ export class Runner {
     if (this.grounded) this.coyote = C.coyote;
     else this.coyote = Math.max(0, this.coyote - dt);
     this.tryJump();
-    this.buffer = Math.max(0, this.buffer - dt);
+    // A jump pressed while ducking under a low ceiling is kept until the hero can stand (it fires
+    // as the ceiling ends instead of being lost); elsewhere it lasts the usual buffer time.
+    if (!(this.buffer > 0 && this.grounded && !this.canStand())) this.buffer = Math.max(0, this.buffer - dt);
     const oldY = this.y,
       oldTop = this.body.y;
     // Charybdis's current holds the feet back; a jump carries the hero over it at full speed.
