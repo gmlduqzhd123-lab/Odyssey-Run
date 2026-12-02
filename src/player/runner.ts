@@ -47,6 +47,7 @@ import {
   ROPE_END,
   ROPE_LAUNCH,
   SPRING_LAUNCH,
+  SPRING_CATCH,
   STOMPABLE,
   TELEMACHUS_JUMP,
   STOMP_BOUNCE,
@@ -160,6 +161,9 @@ export class Runner {
   fevers = 0;
   // Spring pads and swing ropes (from the course, or placed by the app on ordinary runs).
   springs: number[] = [];
+  // Seconds left of a spring's flight: stars passed over on the way are caught too, so a spring
+  // never makes a star on the course unreachable (they count like any star; no extra points).
+  springCatch = 0;
   ropes: number[] = [];
   ropesUsed = new Set<number>();
   // Seconds the rope is still drawn taut after the throw.
@@ -654,8 +658,16 @@ export class Runner {
   // Spring pads and swing ropes: a spring launches a hero who runs onto it; a rope throws up a
   // hero who jumps into its ring (once each).
   private updateMoves() {
+    // The flight ends on landing (stars on the ground beyond are run through as usual).
+    if (this.grounded) this.springCatch = 0;
+    if (this.springCatch > 0) {
+      this.springCatch = Math.max(0, this.springCatch - C.step);
+      for (const item of this.course.items)
+        if (item.kind === 'star' && !this.collected.has(item.id) && Math.abs(item.x - this.x) < 26) this.collect(item);
+    }
     if (this.grounded && this.y === C.ground && !this.sliding && this.springs.some(x => Math.abs(this.x - x) < 24)) {
       this.vy = SPRING_LAUNCH;
+      this.springCatch = SPRING_CATCH;
       this.grounded = false;
       this.coyote = 0;
       this.jumps = 1;

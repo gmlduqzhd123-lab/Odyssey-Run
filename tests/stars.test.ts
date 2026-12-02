@@ -8,15 +8,17 @@ import {gateFor} from '../src/levels/play-extras';
 import {dynamicsFor} from '../src/levels/play-dynamics';
 import {C} from '../src/config';
 
-function play(stage: StageId, variant: VariantId, route: 'upper' | 'lower', extras: boolean) {
+function play(stage: StageId, variant: VariantId, route: 'upper' | 'lower', extras: boolean, hop = false) {
   const r = new Runner(stage, 'maps', variant);
   r.state = 'playing';
+  const input = routeInputs(stage, route, true, variant);
   if (extras) {
     const d = dynamicsFor(r.course, gateFor(r.course, 'x'));
     r.springs = d.spring === null ? [] : [d.spring];
     r.ropes = d.rope === null ? [] : [d.rope];
+    // Jumping over the spring instead of onto it keeps to the plain route.
+    if (hop && d.spring !== null) input.jumps = [...input.jumps, d.spring - 70].sort((a, b) => a - b);
   }
-  const input = routeInputs(stage, route, true, variant);
   let i = 0;
   while (r.state === 'playing' && r.time < 120) {
     while (i < input.jumps.length && r.x >= input.jumps[i]) {
@@ -29,13 +31,16 @@ function play(stage: StageId, variant: VariantId, route: 'upper' | 'lower', extr
   return r;
 }
 
-test('every star of every island course lies on the high or the low route, with or without a spring', () => {
+test('every star of every island course lies on the high or the low route, also where a spring is placed', () => {
   for (const stage of STAGES)
     for (const variant of VARIANTS)
       for (const extras of [false, true]) {
         const up = play(stage, variant, 'upper', extras),
           low = play(stage, variant, 'lower', extras),
-          got = new Set([...up.collected, ...low.collected]),
+          // On the spring the flight catches the stars below; a high star past it may still need
+          // the spring jumped over (as on a course without one).
+          hops = extras ? [play(stage, variant, 'upper', true, true), play(stage, variant, 'lower', true, true)] : [],
+          got = new Set([...up.collected, ...low.collected, ...hops.flatMap(r => [...r.collected])]),
           missed = up.course.items.filter(i => i.kind === 'star' && !got.has(i.id));
         assert.equal(up.state, 'success', `${stage}/${variant}`);
         assert.equal(low.state, 'success', `${stage}/${variant}`);

@@ -17,6 +17,8 @@ export const FEVER_TIME = 5;
 
 // The spring launches higher than any jump; the rope throws the hero up from a jump into it.
 export const SPRING_LAUNCH = -1000;
+// The longest a spring's flight can catch the stars below it (it ends on landing).
+export const SPRING_CATCH = 1.6;
 export const ROPE_LAUNCH = -900;
 // The rope's hanging end, relative to its x: reach it with a jump (a standing hero passes below).
 export const ROPE_END = {y: 300, r: 46};
@@ -44,25 +46,14 @@ function plain(course: Course, from: number, to: number, reach = 500) {
 const lengthOf = (c: Course) => c.length ?? C.length;
 // The first plain stretch for something at x that needs [x - before, x + after], from a share of
 // the course on, away from the O/X gate and anything already placed.
-// No star in the stretch a spring throws the hero over (every star stays on the hero's way).
-const starFree = (course: Course, from: number, to: number) =>
-  !course.items.some(i => i.kind === 'star' && i.x > from && i.x < to);
-function spot(
-  course: Course,
-  share: number,
-  before: number,
-  after: number,
-  taken: number[],
-  clear: (x: number) => boolean = () => true,
-) {
+function spot(course: Course, share: number, before: number, after: number, taken: number[]) {
   const length = lengthOf(course);
   // From the chosen share on first, then from the first fifth, then the first tenth (a busy course
   // still gets its rope early on); fewer monsters nearby only if needed.
   for (const from of [share, 0.2, 0.1])
     for (const reach of [500, 300, 150])
       for (let x = Math.round((length * from) / 100) * 100; x < length - 2500; x += 100)
-        if (plain(course, x - before, x + after, reach) && taken.every(t => Math.abs(t - x) > 1200) && clear(x))
-          return x;
+        if (plain(course, x - before, x + after, reach) && taken.every(t => Math.abs(t - x) > 1200)) return x;
   return null;
 }
 export interface Dynamics {
@@ -72,11 +63,7 @@ export interface Dynamics {
 // The spring: a launch of about 1.1 s lands about 350 px on, so the run-up and landing stay plain.
 export function dynamicsFor(course: Course, gate: Gate | null): Dynamics {
   const taken = gate ? [gate.x - GATE_LEAD / 2] : [],
-    // The launch carries the hero about 550 px before it lands.
-    spring =
-      spot(course, 0.5, 250, 800, taken, x => starFree(course, x - 40, x + 620)) ??
-      spot(course, 0.5, 200, 650, taken, x => starFree(course, x - 30, x + 600)) ??
-      spot(course, 0.5, 250, 800, taken);
+    spring = spot(course, 0.5, 250, 800, taken);
   if (spring !== null) taken.push(spring);
   const rope = spot(course, 0.62, 300, 700, taken);
   return {spring, rope};
