@@ -17,6 +17,8 @@ export const FEVER_TIME = 5;
 
 // The spring launches higher than any jump; the rope throws the hero up from a jump into it.
 export const SPRING_LAUNCH = -1000;
+// The longest a spring's flight can catch the stars below it (it ends on landing).
+export const SPRING_CATCH = 1.6;
 export const ROPE_LAUNCH = -900;
 // The rope's hanging end, relative to its x: reach it with a jump (a standing hero passes below).
 export const ROPE_END = {y: 300, r: 46};

@@ -3308,8 +3308,12 @@ body {
     position: absolute;
     bottom: max(8px, env(safe-area-inset-bottom));
     left: calc(max(12px, env(safe-area-inset-left)) + var(--control-size, 80px) + 12px);
-    right: calc(max(12px, env(safe-area-inset-right)) + var(--control-size, 80px) + 12px);
+    right: calc(max(12px, env(safe-area-inset-right)) + var(--jump-size, 116px) + 12px);
     pointer-events: none;
+  }
+  #app[data-portrait='false'] #shell[data-swapped='true'] .play-ui .run-chips {
+    left: calc(max(12px, env(safe-area-inset-left)) + var(--jump-size, 116px) + 12px);
+    right: calc(max(12px, env(safe-area-inset-right)) + var(--control-size, 80px) + 12px);
   }
   #app[data-portrait='false'] .play-ui .run-chips > * {
     position: static;
@@ -4586,4 +4590,26 @@ body {
 #fever > b {
   margin-right: 4px;
   font-weight: 400;
+}
+
+/* The jump button is the one pressed most: about one and a half times the duck button (the size
+   set in 「터치 버튼 맞춤」 still scales both), and a little beyond its edge still counts. */
+#shell {
+  --jump-size: min(calc(var(--control-size, 80px) * 1.45), 32vh);
+}
+#shell .play-ui .control.jump {
+  width: var(--jump-size);
+  height: var(--jump-size);
+  border-radius: 30px;
+  /* A see-through fill: monsters coming in at the right edge stay visible behind the big button. */
+  background: #f3cc799c;
+}
+#shell .play-ui .control.jump::before {
+  content: '';
+  position: absolute;
+  inset: -14px;
+  border-radius: 36px;
+}
+#shell .play-ui .control.jump span {
+  font-size: calc(var(--jump-size) * 0.3);
 }

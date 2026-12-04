@@ -147,11 +147,13 @@ try {
     expect(await hp()).toBe('체력 3');
     expect(await effects()).toContain('방패');
     await p.screenshot({path: `artifacts/${prefix}-${mobile ? 'mobile' : 'desktop'}-ceiling.png`});
-    await advance(6620);
+    // The jump pressed under the gate is kept and fires as the gate ends (the hero is in the air
+    // past 6575 and lands near 6840); back on the ground the hero runs upright, unhurt.
+    await advance(6900);
     await p.clock.runFor(34);
     expect((await p.evaluate(() => (window as any).__structureQA.actor)).crouched).toBe(false);
     expect(await hp()).toBe('체력 3');
-    result.ceilingReleaseAndBlockedJump = true;
+    result.ceilingReleaseAndKeptJump = true;
     await advance(8300);
     expect(await effects()).toContain('방패');
     for (let i = 0; i < 150 && (await x()) > 8000; i++) await p.clock.runFor(34);

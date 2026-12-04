@@ -1,7 +1,8 @@
 import {C} from '../config';
 import {COURSES, STAGES, safePoints, type StageId, type Course} from './courses';
 import {ADVENTURE_PLANS} from './adventure';
-import {VARIANTS, type VariantId} from './course-ids';
+import {VARIANTS, courseKey, type VariantId} from './course-ids';
+import {STAR_PATHS} from './star-paths';
 
 export const VARIANT_LABELS: Record<StageId, Record<VariantId, {name: string; description: string}>> = {
   beach: {
@@ -123,5 +124,12 @@ export const VARIANT_COURSES = Object.fromEntries(
     },
   ]),
 ) as Record<StageId, Record<VariantId, Course>>;
+// Stars moved onto the hero's way (see scripts/align-stars.ts): every star of an island course can
+// be collected by following its high or low route.
+for (const stage of STAGES)
+  for (const variant of VARIANTS) {
+    const moved = STAR_PATHS[courseKey(stage, variant)];
+    if (moved) for (const item of VARIANT_COURSES[stage][variant].items) if (item.id in moved) item.y = moved[item.id];
+  }
 export const getCourse = (stage: StageId, variant: VariantId = 'classic') => VARIANT_COURSES[stage][variant];
 export {VARIANTS};

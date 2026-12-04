@@ -1376,4 +1376,6 @@ export const VI_5: Record<string, string> = {
   '{n}점 · 별빛 {n} · 잃은 하트 {n}개': '{n} điểm · ánh sao {n} · mất {n} tim',
   '{n}m · 별빛 {n} · 잃은 하트 {n}개': '{n} m · {n} ánh sao · mất {n} tim',
   '⛓ 최고 콤보 {n} · 콤보 점수 {n} · 새 최고 기록!': '⛓ Combo cao nhất {n} · điểm combo {n} · kỷ lục mới!',
+  '빨간 ❗가 붙은 건 몬스터: 점프로 넘거나 위에서 밟아요': 'Có dấu ❗ đỏ là quái vật: nhảy qua hoặc giẫm lên nó',
+  '금빛 동그라미 안은 먹으면 좋은 아이템이에요': 'Vật trong vòng tròn vàng là vật phẩm tốt, hãy nhặt nhé',
 };
