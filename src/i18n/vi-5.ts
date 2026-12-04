@@ -1383,4 +1383,10 @@ export const VI_5: Record<string, string> = {
   '★★★ 비율': 'Tỉ lệ ★★★',
   '★★★ 비율(%)': 'Tỉ lệ ★★★ (%)',
   '★★★ 비율이 거의 100%면 평점이 너무 쉬운 코스예요.': 'Nếu tỉ lệ ★★★ gần 100%, đánh giá của đường đó quá dễ.',
+  '새 버전의 게임에서 만든 코드예요. 게임을 업데이트한 뒤 다시 열어 주세요.':
+    'Mã này được tạo từ phiên bản trò chơi mới hơn. Hãy cập nhật trò chơi rồi mở lại.',
+  '친구 ‘{x}’(예전 코스)': 'Bạn ‘{x}’ (đường cũ)',
+  '이 섬의 내 고스트는 예전 코스 기록이에요. 지금 코스에서 한 판 달리면 새 기록으로 바뀌어요.':
+    'Bóng ma của bạn ở đảo này là kỷ lục đường cũ. Chạy một lượt trên đường hiện tại để thay bằng kỷ lục mới.',
+  '모으기 시작한 날': 'Bắt đầu thu thập',
 };

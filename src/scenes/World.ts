@@ -1178,7 +1178,10 @@ export class World extends Phaser.Scene {
       fx.lineStyle(3, 0xffcf57, 0.9).strokeCircle(x, item.y, 30 + 2 * t);
     }
     // Colour-safe: yellow and black instead of red (the 「!」 shape stays the same).
-    const safe = this.host.cosmetics().colorSafe,
+    const prefs = this.host.cosmetics(),
+      safe = prefs.colorSafe,
+      // With the buttons swapped the jump button is on the left, where monsters have already passed.
+      buttonRight = !prefs.touch?.swapped,
       mark = safe ? 0xffd500 : 0xd8352a,
       glyph = safe ? 0x111111 : 0xffffff;
     const badge = (x: number, y: number) => {
@@ -1197,7 +1200,7 @@ export class World extends Phaser.Scene {
       badge(mid, Math.max(18, e.y - 20));
       // Coming in at the right edge, a ground monster can be behind the jump button on a phone: a
       // second badge high above it, with a line down to it, shows it early.
-      if (mid > this.view.width * 0.78 && e.y > 300) {
+      if (buttonRight && mid > this.view.width * 0.78 && e.y > 300) {
         fx.lineStyle(2, mark, 0.7).lineBetween(mid, 186, mid, Math.max(200, e.y - 34));
         badge(mid, 172);
       }

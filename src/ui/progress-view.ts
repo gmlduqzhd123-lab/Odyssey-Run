@@ -50,7 +50,7 @@ export function progressCsv(rows: SailorProgress[]) {
 }
 // The course balance board (settings → 📊 코스 균형 통계): per course, the runs, how many were
 // finished, the stretch where most HP was lost and its most common cause.
-export function balanceMarkup(b: Balance, on: boolean) {
+export function balanceMarkup(b: Balance, on: boolean, since: string | null = null) {
   const rows = Object.entries(b)
     .filter(([key]) => {
       const [stage, variant] = key.split('/');
@@ -73,14 +73,14 @@ export function balanceMarkup(b: Balance, on: boolean) {
       return `<tr><th scope="row">${COURSES[stage].name} · ${VARIANT_LABELS[stage][variant].name}</th><td>${c.runs}</td><td>${c.runs ? Math.round((c.done / c.runs) * 100) : 0}%</td><td><svg class="trend-bars" viewBox="0 0 ${STRETCHES * 10} 30" role="img" aria-label="구간별 HP 손실 ${c.hits.join(', ')}">${bars}</svg></td><td>${h === null ? '—' : `${h * 10}~${h * 10 + 10}%`}</td><td>${k ? damageName(k) : '—'}</td><td>${starAverage(c) ?? '—'}</td><td>${topShare(c) === null ? '—' : topShare(c) + '%'}</td></tr>`;
     })
     .join('');
-  return `<section class="balance-board"><h2>📊 코스 균형 통계 (이 기기)</h2><p class="muted"><span>${on ? '섬 항해가 끝날 때마다 더해져요.' : '지금은 모으지 않아요(설정에서 켤 수 있어요).'}</span> <span>코스를 고를 때나 어려운 구간을 미리 알려 줄 때 참고하세요.</span> <span>★★★ 비율이 거의 100%면 평점이 너무 쉬운 코스예요.</span></p>${
+  return `<section class="balance-board"><h2>📊 코스 균형 통계 (이 기기)</h2><p class="muted"><span>${on ? '섬 항해가 끝날 때마다 더해져요.' : '지금은 모으지 않아요(설정에서 켤 수 있어요).'}</span> <span>코스를 고를 때나 어려운 구간을 미리 알려 줄 때 참고하세요.</span> <span>★★★ 비율이 거의 100%면 평점이 너무 쉬운 코스예요.</span>${since ? ` <span>모으기 시작한 날</span> <b>${since}</b>` : ''}</p>${
     rows.length
       ? `<div class="table-scroll"><table><thead><tr><th scope="col">코스</th><th scope="col">항해</th><th scope="col">완주율</th><th scope="col">구간별 HP 손실</th><th scope="col">가장 어려운 구간</th><th scope="col">가장 많이 부딪힌 것</th><th scope="col">평균 별빛</th><th scope="col">★★★ 비율</th></tr></thead><tbody>${body}</tbody></table></div><div class="button-row">${button('balance-csv', '표 CSV 내보내기', 'secondary')}${button('balance-export', '통계 파일 내보내기', 'secondary')}${button('balance-clear', '통계 지우기', 'text-button')}</div>`
       : '<p>아직 모은 항해가 없어요.</p>'
   }<label class="file-pick">다른 기기의 통계 파일 합치기 <input type="file" id="balance-file" accept="application/json,.json"></label><p role="status" id="balance-status"></p></section>`;
 }
 // The balance board as a spreadsheet (one row per course).
-export function balanceCsv(b: Balance) {
+export function balanceCsv(b: Balance, since: string | null = null) {
   return toCsv([
     [
       '코스',
@@ -90,6 +90,7 @@ export function balanceCsv(b: Balance) {
       '가장 많이 부딪힌 것',
       '평균 별빛',
       '★★★ 비율(%)',
+      '모으기 시작한 날',
     ],
     ...Object.entries(b).map(([key, c]) => {
       const [stage, variant] = key.split('/') as [StageId, VariantId],
@@ -104,6 +105,7 @@ export function balanceCsv(b: Balance) {
         k ? damageName(k) : '',
         starAverage(c) ?? '',
         topShare(c) ?? '',
+        since ?? '',
       ];
     }),
   ]);

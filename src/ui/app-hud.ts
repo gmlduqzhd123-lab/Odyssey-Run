@@ -73,7 +73,9 @@ export const hudMethods = {
       who = rival
         ? this.special === 'contest'
           ? `1등 ‘${rival.name}’`
-          : `친구 ‘${rival.name}’`
+          : rival.ghost.layout !== undefined && oldLayout(rival.ghost)
+            ? `친구 ‘${rival.name}’(예전 코스)`
+            : `친구 ‘${rival.name}’`
         : oldLayout(courseGhost(this.store.data, this.selected, r.variant))
           ? '예전 코스 기록'
           : '나의 비교 항해',

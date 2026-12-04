@@ -35,10 +35,12 @@ import {
   mergeResult,
   unlocked,
   courseRecord,
+  courseGhost,
   type Save,
   type RunResult,
   type Settings,
 } from '../storage/save';
+import {oldLayout} from '../storage/journal';
 import {VARIANTS, VARIANT_LABELS} from '../levels/variants';
 import {courseKey, isVariant, type VariantId} from '../levels/course-ids';
 import {padConnected, Controls} from '../input/controls';
@@ -55,7 +57,10 @@ import {setSimpleAllowed, simpleAllowed} from '../storage/simple-mode';
 import {readJsonFile} from '../storage/json-file';
 import {
   balanceFile,
+  balanceFileSince,
   balanceOn,
+  balanceSince,
+  setBalanceSince,
   clearBalance,
   mergeBalance,
   readBalance,
@@ -637,7 +642,7 @@ export class App {
           '',
         )}</fieldset>${this.weatherPicker(id)}${this.blessingAllowed() ? blessingPicker(this.selectedBlessing) : ''}<p class="hero-ability">${this.hero().name} · ${this.hero().ability}</p>${readPreset(this.storage) ? `<p class="assist-note">수업 프리셋: ${PRESETS[readPreset(this.storage)!].name}</p>` : ''}<p class="route-hint">↑ 높은 유적길: 별자리·이야기 / 아래: 익숙한 항로</p>`;
     this.set(
-      `<div class="veil"><section class="panel prepare${simple ? ' simple' : ''}">${button('islands', '← 항해 지도', 'text-button back')}<span class="eyebrow">${icon(STAGE_RELIC[id])} ${STAGES.indexOf(id) + 1}번째 섬</span><h1 tabindex="-1">${c.name}</h1><p>${c.description}</p>${regionArt(STAGE_VIEW[id], 'prepare-art', c.name + ' 풍경')}<div class="control-guide">${padConnected() ? '<div><kbd>Ⓐ / ↑</kbd><b>점프</b><span>공중에서 한 번 더!</span></div><div><kbd>Ⓑ 꾹</kbd><b>숙이기</b><span>낮은 문을 통과해요</span></div><div><kbd>Start</kbd><b>일시정지</b><span>잠깐 쉬어 가도 돼요</span></div>' : '<div><kbd>Space / ↑</kbd><b>점프</b><span>공중에서 한 번 더!</span></div><div><kbd>↓ 꾹</kbd><b>숙이기</b><span>낮은 문을 통과해요</span></div><div><kbd>P / Esc</kbd><b>일시정지</b><span>잠깐 쉬어 가도 돼요</span></div>'}</div><p class="touch-hint">스마트폰에서는 화면의 점프·숙이기 버튼을 사용해요.<br>상자·기둥·문은 닿아도 안전해요. ! 표시 위험물·몬스터와 낭떠러지를 조심하세요.</p>${this.assistLabel().length ? `<p class="assist-note">쉬운 항해 사용 중 · ${this.assistLabel().join(' · ')} · 설정에서 바꿀 수 있어요</p>` : ''}<div class="goal-line">♡ 체력 3 &nbsp; ✦ 별빛 100 &nbsp; ${icon('map')} 지도 3</div>${
+      `<div class="veil"><section class="panel prepare${simple ? ' simple' : ''}">${button('islands', '← 항해 지도', 'text-button back')}<span class="eyebrow">${icon(STAGE_RELIC[id])} ${STAGES.indexOf(id) + 1}번째 섬</span><h1 tabindex="-1">${c.name}</h1><p>${c.description}</p>${regionArt(STAGE_VIEW[id], 'prepare-art', c.name + ' 풍경')}<div class="control-guide">${padConnected() ? '<div><kbd>Ⓐ / ↑</kbd><b>점프</b><span>공중에서 한 번 더!</span></div><div><kbd>Ⓑ 꾹</kbd><b>숙이기</b><span>낮은 문을 통과해요</span></div><div><kbd>Start</kbd><b>일시정지</b><span>잠깐 쉬어 가도 돼요</span></div>' : '<div><kbd>Space / ↑</kbd><b>점프</b><span>공중에서 한 번 더!</span></div><div><kbd>↓ 꾹</kbd><b>숙이기</b><span>낮은 문을 통과해요</span></div><div><kbd>P / Esc</kbd><b>일시정지</b><span>잠깐 쉬어 가도 돼요</span></div>'}</div><p class="touch-hint">스마트폰에서는 화면의 점프·숙이기 버튼을 사용해요.<br>상자·기둥·문은 닿아도 안전해요. ! 표시 위험물·몬스터와 낭떠러지를 조심하세요.</p>${this.assistLabel().length ? `<p class="assist-note">쉬운 항해 사용 중 · ${this.assistLabel().join(' · ')} · 설정에서 바꿀 수 있어요</p>` : ''}<div class="goal-line">♡ 체력 3 &nbsp; ✦ 별빛 100 &nbsp; ${icon('map')} 지도 3</div>${this.oldGhostNote(id)}${
         simple
           ? `${button('start', '이 섬 달리기 <span>→</span>', 'primary large')}<small>약 75초 · 몬스터 ${c.enemies.length}마리 · 아이템 8종 · 아이템 없이도 완주 가능</small><details class="more-options"><summary>더 골라 보기 · 코스 · 도전 · 축복</summary>${pickers}</details>`
           : pickers +
@@ -645,6 +650,14 @@ export class App {
       }</section></div>`,
       'prepare',
     );
+  }
+  // A ghost of this island run before stars and items moved: it races on the earlier course until
+  // a run on today's course replaces it.
+  oldGhostNote(id: StageId) {
+    if (this.simple() || !this.store.data.preferences.ghostRunner) return '';
+    return VARIANTS.some(v => oldLayout(courseGhost(this.store.data, id, v)))
+      ? '<p class="assist-note old-ghost">이 섬의 내 고스트는 예전 코스 기록이에요. 지금 코스에서 한 판 달리면 새 기록으로 바뀌어요.</p>'
+      : '';
   }
   // Weather opens once the island is complete; it changes the look (and the storm's pace) only.
   weatherPicker(id: StageId) {
@@ -1234,6 +1247,7 @@ export class App {
         .then(raw => {
           const here = readBalance(this.storage?.getItem(BALANCE_KEY) ?? null);
           saveBalance(this.storage, mergeBalance(here, readBalanceFile(raw)));
+          setBalanceSince(this.storage, balanceFileSince(raw));
           this.routes.progress();
         })
         .catch(e => this.setText('#balance-status', (e as Error).message));
@@ -1325,7 +1339,11 @@ export class App {
               activityMarkup(rows, koreanDay()) +
               trendMarkup(rows, koreanDay()) +
               classModule!.quizReportMarkup(rows) +
-              balanceMarkup(readBalance(this.storage?.getItem(BALANCE_KEY) ?? null), balanceOn(this.storage)),
+              balanceMarkup(
+                readBalance(this.storage?.getItem(BALANCE_KEY) ?? null),
+                balanceOn(this.storage),
+                balanceSince(this.storage),
+              ),
           ),
           'progress',
         ),
@@ -1381,14 +1399,14 @@ export class App {
     'balance-csv': () =>
       void teacherViews().then(([, , {balanceCsv}]) =>
         this.download(
-          balanceCsv(readBalance(this.storage?.getItem(BALANCE_KEY) ?? null)),
+          balanceCsv(readBalance(this.storage?.getItem(BALANCE_KEY) ?? null), balanceSince(this.storage)),
           `odyssey-run-balance-${koreanDay().replaceAll('-', '')}.csv`,
           'text/csv;charset=utf-8',
         ),
       ),
     'balance-export': () =>
       this.download(
-        balanceFile(readBalance(this.storage?.getItem(BALANCE_KEY) ?? null)),
+        balanceFile(readBalance(this.storage?.getItem(BALANCE_KEY) ?? null), balanceSince(this.storage)),
         `odyssey-run-balance-${koreanDay().replaceAll('-', '')}.json`,
         'application/json',
       ),

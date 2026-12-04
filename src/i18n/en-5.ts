@@ -1399,4 +1399,10 @@ export const EN_5: Record<string, string> = {
   '★★★ 비율(%)': '★★★ share (%)',
   '★★★ 비율이 거의 100%면 평점이 너무 쉬운 코스예요.':
     'If the ★★★ share is close to 100%, the rating is too easy on that course.',
+  '새 버전의 게임에서 만든 코드예요. 게임을 업데이트한 뒤 다시 열어 주세요.':
+    'This code was made in a newer version of the game. Update the game, then open it again.',
+  '친구 ‘{x}’(예전 코스)': 'Friend ‘{x}’ (old course)',
+  '이 섬의 내 고스트는 예전 코스 기록이에요. 지금 코스에서 한 판 달리면 새 기록으로 바뀌어요.':
+    "Your ghost on this island is from the old course. Run once on today's course and it becomes your new record.",
+  '모으기 시작한 날': 'Counting since',
 };

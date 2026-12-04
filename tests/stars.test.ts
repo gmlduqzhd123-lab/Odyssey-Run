@@ -82,3 +82,29 @@ test('a jump is as high after ducking as standing, and one pressed under a low g
   assert.equal(r.grounded, false, 'the jump fired');
   assert.ok(r.x >= gate.x + gate.w - 40, 'not before the gate ended');
 });
+
+test('every star of an endless or shuffled voyage lies on the low route, whatever the order of sections', async () => {
+  const {buildEndless} = await import('../src/levels/endless');
+  for (const stage of STAGES)
+    for (const [seed, sections] of [
+      ['2026-12-04', 12],
+      ['shuffle:2026-12-05', 6],
+    ] as const) {
+      const course = buildEndless(stage, `${seed}:${stage}`, sections),
+        r = new Runner(stage, 'maps', 'classic', course);
+      r.state = 'playing';
+      r.invincible = 1e9;
+      const input = routeInputs(stage, 'lower', false, 'classic', course);
+      let i = 0;
+      while (r.state === 'playing' && r.x < course.length!) {
+        while (i < input.jumps.length && r.x >= input.jumps[i]) {
+          r.jump();
+          i++;
+        }
+        r.slide(input.slides.some(s => r.x >= s.start && r.x < s.end));
+        r.tick();
+      }
+      const missed = course.items.filter(s => s.kind === 'star' && !r.collected.has(s.id)).map(s => s.id);
+      assert.deepEqual(missed, [], `${stage} ${seed}`);
+    }
+});

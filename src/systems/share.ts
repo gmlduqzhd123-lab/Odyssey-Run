@@ -1,10 +1,11 @@
 import {MAX_SCORE} from '../config';
 import {STAGES, type StageId} from '../levels/courses';
 import {isVariant, type VariantId} from '../levels/course-ids';
-import {validateGhost, GHOST_SECONDS, type Ghost} from '../storage/journal';
+import {validateGhost, COURSE_LAYOUT, GHOST_SECONDS, type Ghost} from '../storage/journal';
 import {cleanName} from '../storage/profiles';
 import {isBlocks, MAKER_SLOTS} from '../levels/maker';
 export const NEWER = '이 코스에는 이 기기에 없는 새 블록이 들어 있어요. 게임을 업데이트한 뒤 다시 열어 주세요.';
+export const NEWER_CODE = '새 버전의 게임에서 만든 코드예요. 게임을 업데이트한 뒤 다시 열어 주세요.';
 // Links carry records in the URL fragment, so nothing is sent to a server. They cannot be
 // verified either: anything parsed here is checked for shape and range, never trusted as proof.
 const enc = new TextEncoder(),
@@ -127,8 +128,18 @@ const seal = (body: string) => `${body}.${check(body)}`;
 export function encodeLink(link: Link): string {
   if (link.kind === 'ghost') {
     const d = Math.floor(link.ghost.duration * 10);
+    // g2 adds the course layout the ghost was run on (see COURSE_LAYOUT); g1 codes are still read.
     return seal(
-      ['g1', link.stage, link.variant, link.score, d, packSteps(link.ghost.samples), textOut(link.name)].join('.'),
+      [
+        'g2',
+        link.stage,
+        link.variant,
+        link.score,
+        d,
+        packSteps(link.ghost.samples),
+        textOut(link.name),
+        link.ghost.layout ?? COURSE_LAYOUT,
+      ].join('.'),
     );
   }
   if (link.kind === 'contest' && link.leader)
@@ -179,16 +190,19 @@ export function decodeLink(code: string): Link {
   if (check(parts.join('.')) !== sum) throw Error('코드가 잘렸거나 바뀌었어요. 다시 찍거나 복사해 주세요.');
   const [kind, ...f] = parts;
   try {
-    if (kind === 'g1' && f.length === 6) {
+    if ((kind === 'g1' && f.length === 6) || (kind === 'g2' && f.length === 7)) {
       const duration = int(f[3], GHOST_SECONDS * 10) / 10,
         score = int(f[2], MAX_SCORE),
-        samples = unpackSteps(f[4], Math.floor(duration));
+        samples = unpackSteps(f[4], Math.floor(duration)),
+        // A g1 code does not say its layout: it is left unknown rather than called old.
+        layout = kind === 'g2' ? int(f[6], 99) : undefined;
+      if (layout !== undefined && layout > COURSE_LAYOUT) throw Error(NEWER_CODE);
       return {
         kind: 'ghost',
         stage: stage(f[0]),
         variant: variant(f[1]),
         score,
-        ghost: validateGhost({score, duration, samples}, MAX_SCORE),
+        ghost: validateGhost({score, duration, samples, layout}, MAX_SCORE),
         name: name(f[5], '친구'),
       };
     }
@@ -259,9 +273,12 @@ export function decodeLink(code: string): Link {
         name: name(f[7], '항해사'),
       };
   } catch (e) {
-    if ((e as Error).message === NEWER) throw e;
+    if ((e as Error).message === NEWER || (e as Error).message === NEWER_CODE) throw e;
     throw Error('기록 코드의 내용이 올바르지 않아요.');
   }
+  // A later kind of a known code (g3, c4, …) comes from a newer game.
+  const [, letter, n] = /^([gcrm])(\d+)$/.exec(kind ?? '') ?? [];
+  if (letter && Number(n) > {g: 2, c: 3, r: 2, m: 1}[letter as 'g' | 'c' | 'r' | 'm']) throw Error(NEWER_CODE);
   throw Error('알 수 없는 코드예요.');
 }
 const PREFIX = {ghost: 'g', contest: 'c', result: 'r', course: 'm'} as const;

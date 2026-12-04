@@ -250,3 +250,32 @@ export const STAR_LOWER: Record<string, Record<string, number>> = {
     'palace-star-68': 408,
   },
 };
+// Endless and shuffled voyages: heights for stars where two sections meet, per pair of sections.
+export const STAR_SEAMS: Record<string, Record<string, Record<string, number>>> = {
+  cave: {
+    '4>0': {'cave-star-12': 195, 'cave-star-14': 408, 'cave-star-15': 408},
+    '4>2': {'cave-star-33': 174, 'cave-star-34': 273},
+    'i>5': {'cave-star-81': 408},
+    '0>5': {'cave-star-81': 408},
+    '1>5': {'cave-star-81': 408},
+    '2>5': {'cave-star-81': 408},
+    '3>5': {'cave-star-81': 408},
+  },
+  wind: {
+    '3>0': {'wind-star-12': 302},
+    '5>0': {'wind-star-12': 157, 'wind-star-13': 238},
+    'i>1': {'wind-star-31': 323},
+    '0>1': {'wind-star-31': 323},
+    '2>1': {'wind-star-31': 323},
+    '3>1': {'wind-star-31': 323},
+    '4>1': {'wind-star-31': 323},
+    '5>1': {'wind-star-31': 323},
+    '5>4': {'wind-star-70': 203},
+  },
+  circe: {
+    '3>0': {'circe-star-69': 408},
+    '3>1': {'circe-star-69': 408},
+    '3>e': {'circe-star-69': 408},
+    '3>5': {'circe-star-69': 408},
+  },
+};
