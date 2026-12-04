@@ -46,14 +46,22 @@ function plain(course: Course, from: number, to: number, reach = 500) {
 const lengthOf = (c: Course) => c.length ?? C.length;
 // The first plain stretch for something at x that needs [x - before, x + after], from a share of
 // the course on, away from the O/X gate and anything already placed.
-function spot(course: Course, share: number, before: number, after: number, taken: number[]) {
+function spot(
+  course: Course,
+  share: number,
+  before: number,
+  after: number,
+  taken: number[],
+  clear: (x: number) => boolean = () => true,
+) {
   const length = lengthOf(course);
   // From the chosen share on first, then from the first fifth, then the first tenth (a busy course
   // still gets its rope early on); fewer monsters nearby only if needed.
   for (const from of [share, 0.2, 0.1])
     for (const reach of [500, 300, 150])
       for (let x = Math.round((length * from) / 100) * 100; x < length - 2500; x += 100)
-        if (plain(course, x - before, x + after, reach) && taken.every(t => Math.abs(t - x) > 1200)) return x;
+        if (plain(course, x - before, x + after, reach) && taken.every(t => Math.abs(t - x) > 1200) && clear(x))
+          return x;
   return null;
 }
 export interface Dynamics {
@@ -63,7 +71,17 @@ export interface Dynamics {
 // The spring: a launch of about 1.1 s lands about 350 px on, so the run-up and landing stay plain.
 export function dynamicsFor(course: Course, gate: Gate | null): Dynamics {
   const taken = gate ? [gate.x - GATE_LEAD / 2] : [],
-    spring = spot(course, 0.5, 250, 800, taken);
+    // Not just before a high star (one a double jump reaches): the spring's flight would carry the
+    // hero past the jump that takes it.
+    spring =
+      spot(
+        course,
+        0.5,
+        250,
+        800,
+        taken,
+        x => !course.items.some(i => i.kind === 'star' && i.y < 260 && i.x > x && i.x < x + 1300),
+      ) ?? spot(course, 0.5, 250, 800, taken);
   if (spring !== null) taken.push(spring);
   const rope = spot(course, 0.62, 300, 700, taken);
   return {spring, rope};

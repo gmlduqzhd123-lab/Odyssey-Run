@@ -917,6 +917,8 @@ export class App {
       distance: this.result.distance,
       length: this.run.course.length ?? C.length,
       damage: this.run.hits,
+      stars: this.result.stars,
+      rating: this.result.rating,
     });
     this.protect();
     this.sound.setPlaying(false);

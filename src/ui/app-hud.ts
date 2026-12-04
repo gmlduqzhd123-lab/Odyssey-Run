@@ -3,7 +3,7 @@ import {duoModule} from './app-shared';
 import {translate} from '../i18n';
 import {BOSSES} from '../levels/bosses';
 import {GOALS} from '../levels/adventure';
-import {ghostDistance} from '../storage/journal';
+import {ghostDistance, oldLayout} from '../storage/journal';
 import {sectionsPassed} from '../levels/endless';
 import {button, esc} from './html';
 import {C} from '../config';
@@ -70,7 +70,13 @@ export const hudMethods = {
           ? ghostDistance(rival.ghost, r.time)
           : null
         : ghostDistance(rival?.ghost ?? courseGhost(this.store.data, this.selected, r.variant), r.time),
-      who = rival ? (this.special === 'contest' ? `1등 ‘${rival.name}’` : `친구 ‘${rival.name}’`) : '나의 비교 항해',
+      who = rival
+        ? this.special === 'contest'
+          ? `1등 ‘${rival.name}’`
+          : `친구 ‘${rival.name}’`
+        : oldLayout(courseGhost(this.store.data, this.selected, r.variant))
+          ? '예전 코스 기록'
+          : '나의 비교 항해',
       marker = this.ui.querySelector<HTMLElement>('#ghost-marker')!;
     marker.hidden = ghost === null;
     // Overtaking (or being caught) is called out; the last tenth shows the gap large.

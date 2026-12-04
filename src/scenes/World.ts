@@ -913,8 +913,9 @@ export class World extends Phaser.Scene {
       false,
     );
     this.drawDust(r, cam, reduced);
+    // The shield is blue: gold stays the colour of things to pick up.
     if (r.shield) {
-      fx.lineStyle(2, 0xffdf85, 0.8).strokeEllipse(
+      fx.lineStyle(3, 0x6fb7ff, 0.85).strokeEllipse(
         this.view.heroX,
         ry - (r.sliding ? 18 : 40),
         r.sliding ? 66 : 86,
@@ -1176,18 +1177,30 @@ export class World extends Phaser.Scene {
       fx.fillStyle(0xffe08a, 0.14 + 0.08 * t).fillCircle(x, item.y, 30);
       fx.lineStyle(3, 0xffcf57, 0.9).strokeCircle(x, item.y, 30 + 2 * t);
     }
+    // Colour-safe: yellow and black instead of red (the 「!」 shape stays the same).
+    const safe = this.host.cosmetics().colorSafe,
+      mark = safe ? 0xffd500 : 0xd8352a,
+      glyph = safe ? 0x111111 : 0xffffff;
+    const badge = (x: number, y: number) => {
+      fx.fillStyle(mark, 1).fillCircle(x, y, 11);
+      fx.lineStyle(2, glyph, 1).strokeCircle(x, y, 11);
+      fx.fillStyle(glyph, 1)
+        .fillRect(x - 1.5, y - 6, 3, 7)
+        .fillCircle(x, y + 5, 1.8);
+    };
     for (const e of r.enemyStates) {
       if (!e.active || e.defeated || e.repelled) continue;
       const x = e.x - cam;
       if (x + e.w < -40 || x > this.view.width + 40) continue;
       const mid = x + e.w / 2;
-      fx.lineStyle(3, 0xd8352a, 0.9).strokeEllipse(mid, e.y + e.h + 3, e.w + 16, 16);
-      const by = Math.max(18, e.y - 20);
-      fx.fillStyle(0xd8352a, 1).fillCircle(mid, by, 11);
-      fx.lineStyle(2, 0xffffff, 1).strokeCircle(mid, by, 11);
-      fx.fillStyle(0xffffff, 1)
-        .fillRect(mid - 1.5, by - 6, 3, 7)
-        .fillCircle(mid, by + 5, 1.8);
+      fx.lineStyle(3, mark, 0.9).strokeEllipse(mid, e.y + e.h + 3, e.w + 16, 16);
+      badge(mid, Math.max(18, e.y - 20));
+      // Coming in at the right edge, a ground monster can be behind the jump button on a phone: a
+      // second badge high above it, with a line down to it, shows it early.
+      if (mid > this.view.width * 0.78 && e.y > 300) {
+        fx.lineStyle(2, mark, 0.7).lineBetween(mid, 186, mid, Math.max(200, e.y - 34));
+        badge(mid, 172);
+      }
     }
   }
   // The camera holds still (only a short shake on a hit, none with reduced motion). It used to zoom

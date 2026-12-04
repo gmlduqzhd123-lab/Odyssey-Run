@@ -245,6 +245,15 @@ test('course balance counts runs, finishes, the stretch of each HP loss and its 
   assert.equal(b['beach/classic'].ends[stretchOf(12500, 24000)], 1);
   assert.equal(hardest(b['beach/classic']), 2);
   assert.equal(topKind(b['beach/classic']), 'crab');
+  // Stars and rating: the average and the three-star share, counted only for runs that carry them.
+  recordBalance(s, 'beach/classic', {...run, stars: 40, rating: 3});
+  recordBalance(s, 'beach/classic', {...run, stars: 21, rating: 1});
+  const {starAverage, topShare} = await import('../src/storage/balance');
+  const rated = readBalance(m.get(BALANCE_KEY)!)['beach/classic'];
+  assert.equal(rated.runs, 4);
+  assert.equal(starAverage(rated), 30.5);
+  assert.equal(topShare(rated), 50);
+  assert.equal(starAverage(b['beach/classic']), null, 'older counts have no stars');
   // Damaged or hostile data is dropped, never trusted.
   assert.deepEqual(
     readBalance('{"x":{"runs":1},"beach/classic":{"runs":-1,"done":5,"hits":"no"}}')['beach/classic'].runs,
@@ -330,6 +339,7 @@ test('balance files from two devices add up, and the board exports as CSV', asyn
   const csv = balanceCsv(m);
   assert.ok(csv.split('\n').length >= 3);
   assert.ok(csv.includes('거대 집게게'));
+  assert.ok(csv.includes('평균 별빛'));
 });
 test('the runner keeps every HP loss for the balance stats, not only the latest few', async () => {
   const {Runner} = await import('../src/player/runner');

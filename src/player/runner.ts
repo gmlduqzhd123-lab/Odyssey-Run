@@ -1,6 +1,6 @@
 import type {DamageEvent, DamageKind} from '../systems/damage';
 import {ADVENTURE_PLANS, ADVENTURE_BALANCE, GOALS, type GoalId, type ComboId} from '../levels/adventure';
-import {GHOST_SECONDS} from '../storage/journal';
+import {COURSE_LAYOUT, GHOST_SECONDS} from '../storage/journal';
 import {C} from '../config';
 import {
   CRUMBLE_DELAY,
@@ -871,7 +871,12 @@ export class Runner {
         nearMisses: this.nearMisses.size,
         evaded: this.evaded.size,
         tricked: this.tricked.size,
-        ghost: {score: this.points, duration: Math.min(GHOST_SECONDS, this.time), samples: [...this.trace]},
+        ghost: {
+          score: this.points,
+          duration: Math.min(GHOST_SECONDS, this.time),
+          samples: [...this.trace],
+          layout: COURSE_LAYOUT,
+        },
       },
       extras: {
         combo: this.bestCombo,

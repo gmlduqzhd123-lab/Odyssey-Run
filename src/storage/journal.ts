@@ -2,11 +2,16 @@ import {C} from '../config';
 import {STAGES, type StageId} from '../levels/courses';
 import {constellationIds, storyIds, routeIds, stampIds, type ComboId} from '../levels/adventure';
 export const GHOST_SECONDS = 511;
+// The course layout a ghost was run on. Raise it when stars, items or springs move on the island
+// courses: an older ghost then shows as a run on the earlier course. Ghosts without it are layout 1.
+export const COURSE_LAYOUT = 2;
 export interface Ghost {
   score: number;
   duration: number;
   samples: number[];
+  layout?: number;
 }
+export const oldLayout = (g: Ghost | undefined) => !!g && (g.layout ?? 1) < COURSE_LAYOUT;
 export interface Journal {
   stamps: string[];
   stories: string[];
@@ -75,7 +80,13 @@ export function validateGhost(value: unknown, bestScore: number): Ghost {
     throw Error('비교 항해의 시간·거리 기록을 확인해 주세요.');
   if (Number(r.score) > Math.floor(Math.min(C.length, samples.at(-1)! + C.speed) / 10) + 1800)
     throw Error('비교 항해의 점수와 거리가 맞지 않아요.');
-  return {score: Number(r.score), duration: r.duration, samples: [...samples]};
+  const layout = Number.isSafeInteger(r.layout) && Number(r.layout) >= 1 && Number(r.layout) <= COURSE_LAYOUT;
+  return {
+    score: Number(r.score),
+    duration: r.duration,
+    samples: [...samples],
+    ...(layout ? {layout: Number(r.layout)} : {}),
+  };
 }
 export function validateJournal(raw: unknown, bestScores: Record<string, number>): Journal {
   if (raw === undefined) return emptyJournal();

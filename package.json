@@ -32,7 +32,9 @@
     "translations:import": "tsx scripts/translations.ts import",
     "translations:gen": "python3 scripts/i18n/gen.py && prettier --write src/i18n/*-5.ts",
     "test:simple": "tsx scripts/simple-qa.ts",
-    "stars:align": "tsx scripts/align-stars.ts"
+    "stars:align": "tsx scripts/align-stars.ts",
+    "font": "python3 scripts/subset-font.py",
+    "qa": "tsx scripts/qa-all.ts"
   },
   "dependencies": {
     "jsqr": "1.4.0",
