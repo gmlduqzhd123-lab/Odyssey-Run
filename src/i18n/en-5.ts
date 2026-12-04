@@ -1393,4 +1393,10 @@ export const EN_5: Record<string, string> = {
   '⛓ 최고 콤보 {n} · 콤보 점수 {n} · 새 최고 기록!': '⛓ Best combo {n} · Combo points {n} · new best!',
   '빨간 ❗가 붙은 건 몬스터: 점프로 넘거나 위에서 밟아요': 'A red ❗ means a monster: jump over it or land on top',
   '금빛 동그라미 안은 먹으면 좋은 아이템이에요': 'Things in a gold circle are good items to grab',
+  '예전 코스 기록': 'Old course record',
+  '평균 별빛': 'Average starlight',
+  '★★★ 비율': '★★★ share',
+  '★★★ 비율(%)': '★★★ share (%)',
+  '★★★ 비율이 거의 100%면 평점이 너무 쉬운 코스예요.':
+    'If the ★★★ share is close to 100%, the rating is too easy on that course.',
 };

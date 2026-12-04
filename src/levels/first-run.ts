@@ -31,5 +31,10 @@ export function firstRunGuide(
   const rope = moves.ropes[0];
   if (rope !== undefined) out.push({x: rope - 900, until: rope, text: '밧줄은 점프해서 잡아요'});
   const length = course.length ?? C.length;
-  return out.filter(c => c.x >= 3300 && c.until <= length).sort((a, b) => a.x - b.x);
+  // One at a time, with room between them (at least 600 px, about two seconds), and no more than six:
+  // taken in the order they were added (the most useful first), then shown along the course.
+  const spaced: Caption[] = [],
+    room = (c: Caption) => spaced.every(o => c.x >= o.until + 600 || c.until + 600 <= o.x);
+  for (const c of out.filter(c => c.x >= 3300 && c.until <= length)) if (spaced.length < 6 && room(c)) spaced.push(c);
+  return spaced.sort((a, b) => a.x - b.x);
 }

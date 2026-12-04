@@ -14,7 +14,15 @@ import {emptySeason, readSeason, type Season} from './season';
 import {emptyPlay, readPlay, type PlayRecord, type RunExtras} from './play';
 import {emptyExpeditions, readExpeditions, type Expeditions} from './expeditions';
 import {defaultPreferences, readPreferences, type Preferences} from './preferences';
-import {emptyJournal, validateJournal, validateGhost, type Ghost, type Journal, type AdventureResult} from './journal';
+import {
+  emptyJournal,
+  validateJournal,
+  validateGhost,
+  oldLayout,
+  type Ghost,
+  type Journal,
+  type AdventureResult,
+} from './journal';
 import {MAX_SCORE} from '../config';
 import {quizIds} from '../levels/quiz';
 import {mergeSaves} from './merge';
@@ -310,7 +318,11 @@ export function mergeResult(save: Save, r: RunResult): Save {
     // would crowd the device's storage, so the earlier (faster) ghost stays instead.
     if (
       a.ghost.duration <= COURSE_GHOST_SECONDS &&
-      (!prior || a.ghost.score > prior.score || (a.ghost.score === prior.score && a.ghost.duration < prior.duration))
+      // A ghost from the earlier course layout gives way to any run on today's course.
+      (!prior ||
+        oldLayout(prior) ||
+        a.ghost.score > prior.score ||
+        (a.ghost.score === prior.score && a.ghost.duration < prior.duration))
     )
       record.ghost = structuredClone(a.ghost);
     if (variant === 'classic' && record.ghost) j.ghosts[r.stage] = structuredClone(record.ghost);

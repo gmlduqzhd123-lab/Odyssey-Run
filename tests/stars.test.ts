@@ -8,7 +8,7 @@ import {gateFor} from '../src/levels/play-extras';
 import {dynamicsFor} from '../src/levels/play-dynamics';
 import {C} from '../src/config';
 
-function play(stage: StageId, variant: VariantId, route: 'upper' | 'lower', extras: boolean, hop = false) {
+function play(stage: StageId, variant: VariantId, route: 'upper' | 'lower', extras: boolean) {
   const r = new Runner(stage, 'maps', variant);
   r.state = 'playing';
   const input = routeInputs(stage, route, true, variant);
@@ -16,8 +16,6 @@ function play(stage: StageId, variant: VariantId, route: 'upper' | 'lower', extr
     const d = dynamicsFor(r.course, gateFor(r.course, 'x'));
     r.springs = d.spring === null ? [] : [d.spring];
     r.ropes = d.rope === null ? [] : [d.rope];
-    // Jumping over the spring instead of onto it keeps to the plain route.
-    if (hop && d.spring !== null) input.jumps = [...input.jumps, d.spring - 70].sort((a, b) => a - b);
   }
   let i = 0;
   while (r.state === 'playing' && r.time < 120) {
@@ -37,10 +35,9 @@ test('every star of every island course lies on the high or the low route, also 
       for (const extras of [false, true]) {
         const up = play(stage, variant, 'upper', extras),
           low = play(stage, variant, 'lower', extras),
-          // On the spring the flight catches the stars below; a high star past it may still need
-          // the spring jumped over (as on a course without one).
-          hops = extras ? [play(stage, variant, 'upper', true, true), play(stage, variant, 'lower', true, true)] : [],
-          got = new Set([...up.collected, ...low.collected, ...hops.flatMap(r => [...r.collected])]),
+          // On the spring the flight catches the stars below, and no spring stands just before a high
+          // star, so landing on it skips none.
+          got = new Set([...up.collected, ...low.collected]),
           missed = up.course.items.filter(i => i.kind === 'star' && !got.has(i.id));
         assert.equal(up.state, 'success', `${stage}/${variant}`);
         assert.equal(low.state, 'success', `${stage}/${variant}`);

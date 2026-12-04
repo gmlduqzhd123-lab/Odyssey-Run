@@ -15,6 +15,11 @@ export interface CourseBalance {
   hits: number[];
   ends: number[];
   kinds: Partial<Record<DamageKind, number>>;
+  // Runs counted with their stars and rating (older counts have none), the stars they gathered and
+  // how many earned the full three-star rating: to see whether ratings grow too easy.
+  rated: number;
+  stars: number;
+  top: number;
 }
 export type Balance = Record<string, CourseBalance>;
 type Store = Pick<Storage, 'getItem' | 'setItem' | 'removeItem'> | null;
@@ -39,6 +44,9 @@ export function readBalance(raw: string | null): Balance {
         hits: row(c.hits),
         ends: row(c.ends),
         kinds,
+        rated: Math.min(count(c.rated), count(c.runs)),
+        stars: count(c.stars),
+        top: Math.min(count(c.top), count(c.rated), count(c.runs)),
       };
     }
   } catch {}
@@ -63,13 +71,25 @@ export const stretchOf = (x: number, length: number) =>
 export function addRun(
   b: Balance,
   course: string,
-  run: {complete: boolean; distance: number; length: number; damage: readonly DamageEvent[]},
+  run: {
+    complete: boolean;
+    distance: number;
+    length: number;
+    damage: readonly DamageEvent[];
+    stars?: number;
+    rating?: number;
+  },
 ) {
   if (!COURSE.test(course)) return b;
-  const c = b[course] ?? {runs: 0, done: 0, hits: row([]), ends: row([]), kinds: {}};
+  const c = b[course] ?? {runs: 0, done: 0, hits: row([]), ends: row([]), kinds: {}, rated: 0, stars: 0, top: 0};
   c.runs = Math.min(MAX, c.runs + 1);
   if (run.complete) c.done = Math.min(c.runs, c.done + 1);
   else c.ends[stretchOf(run.distance, run.length)]++;
+  if (run.rating !== undefined) {
+    c.rated = Math.min(c.runs, c.rated + 1);
+    c.stars = Math.min(MAX, c.stars + count(run.stars));
+    if (run.rating >= 3) c.top = Math.min(c.rated, c.top + 1);
+  }
   for (const e of run.damage) {
     c.hits[stretchOf(e.x, run.length)]++;
     c.kinds[e.kind] = Math.min(MAX, (c.kinds[e.kind] ?? 0) + 1);
@@ -94,6 +114,9 @@ export function hardest(c: CourseBalance) {
   const top = Math.max(...c.hits);
   return top ? c.hits.indexOf(top) : null;
 }
+// Average stars a run gathered and the share of runs rated three stars (null before any).
+export const starAverage = (c: CourseBalance) => (c.rated ? Math.round((c.stars / c.rated) * 10) / 10 : null);
+export const topShare = (c: CourseBalance) => (c.rated ? Math.round((c.top / c.rated) * 100) : null);
 export function topKind(c: CourseBalance): DamageKind | null {
   const e = Object.entries(c.kinds).sort((a, b) => (b[1] ?? 0) - (a[1] ?? 0))[0];
   return e ? (e[0] as DamageKind) : null;
@@ -111,6 +134,9 @@ export function mergeBalance(a: Balance, b: Balance): Balance {
     o.done = Math.min(o.runs, o.done + c.done);
     o.hits = o.hits.map((n, i) => Math.min(MAX, n + c.hits[i]));
     o.ends = o.ends.map((n, i) => Math.min(MAX, n + c.ends[i]));
+    o.rated = Math.min(o.runs, o.rated + c.rated);
+    o.stars = Math.min(MAX, o.stars + c.stars);
+    o.top = Math.min(o.rated, o.top + c.top);
     for (const [k, n] of Object.entries(c.kinds))
       o.kinds[k as DamageKind] = Math.min(MAX, (o.kinds[k as DamageKind] ?? 0) + (n ?? 0));
   }

@@ -4,3 +4,5 @@ playwright-report/
 test-results/
 artifacts/*.png
 artifacts/*.webm
+.cache/
+artifacts/qa-*.log

@@ -1,3 +1,4 @@
+import {STAR_LOWER} from './star-paths';
 import {COURSES, safePoints, type Course, type StageId} from './courses';
 import {SECTION_START, SECTION_WIDTH} from './variants';
 // Endless voyages chain the island's six authored 3,200px sections in a seeded order.
@@ -52,7 +53,11 @@ export function buildEndless(stage: StageId, seed: string, sections = ENDLESS_SE
     });
     return out.sort((a, b) => a.x - b.x);
   }
-  const items = place(source.items, i => i.kind !== 'map');
+  // No high route here: a star only the island's high route collects takes the low route's height.
+  const items = place(source.items, i => i.kind !== 'map').map(i => {
+    const low = i.kind === 'star' ? STAR_LOWER[stage]?.[i.id.split('~')[0]] : undefined;
+    return low === undefined ? i : {...i, y: low};
+  });
   const course: Course = {
     ...source,
     mode: 'endless',
