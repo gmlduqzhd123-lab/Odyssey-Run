@@ -5,6 +5,26 @@ import type {DamageEvent, DamageKind} from '../systems/damage';
 // Nothing here is in a sailor's record, a backup, a share code or a score.
 export const BALANCE_KEY = SAVE_KEY + ':balance';
 export const BALANCE_ON_KEY = SAVE_KEY + ':balance-on';
+// The day counting began (Korean date), so counts before and after an update can be told apart.
+export const BALANCE_SINCE_KEY = SAVE_KEY + ':balance-since';
+const DAY = /^\d{4}-\d{2}-\d{2}$/;
+const today = () => new Date(Date.now() + 9 * 60 * 60 * 1000).toISOString().slice(0, 10);
+export const sinceOf = (v: unknown) => (typeof v === 'string' && DAY.test(v) ? v : null);
+export function balanceSince(storage: Store) {
+  try {
+    return sinceOf(storage?.getItem(BALANCE_SINCE_KEY));
+  } catch {
+    return null;
+  }
+}
+// Keeps the earlier of the day stored and the one given (a merged device may have begun sooner).
+export function setBalanceSince(storage: Store, day: string | null) {
+  const now = balanceSince(storage);
+  if (!sinceOf(day) || (now && now <= day!)) return;
+  try {
+    storage?.setItem(BALANCE_SINCE_KEY, day!);
+  } catch {}
+}
 // A course is cut into ten stretches.
 export const STRETCHES = 10;
 const MAX = 1_000_000;
@@ -97,8 +117,9 @@ export function addRun(
   b[course] = c;
   return b;
 }
-export function recordBalance(storage: Store, course: string, run: Parameters<typeof addRun>[2]) {
+export function recordBalance(storage: Store, course: string, run: Parameters<typeof addRun>[2], day = today()) {
   if (!balanceOn(storage)) return;
+  if (!balanceSince(storage)) setBalanceSince(storage, day);
   try {
     const b = addRun(readBalance(storage?.getItem(BALANCE_KEY) ?? null), course, run);
     storage?.setItem(BALANCE_KEY, JSON.stringify(b));
@@ -107,6 +128,7 @@ export function recordBalance(storage: Store, course: string, run: Parameters<ty
 export function clearBalance(storage: Store) {
   try {
     storage?.removeItem(BALANCE_KEY);
+    storage?.removeItem(BALANCE_SINCE_KEY);
   } catch {}
 }
 // The course's hardest stretch (most HP lost), or null with no losses.
@@ -143,7 +165,9 @@ export function mergeBalance(a: Balance, b: Balance): Balance {
   return out;
 }
 export const BALANCE_FILE = 'odyssey-run-balance';
-export const balanceFile = (b: Balance) => JSON.stringify({kind: BALANCE_FILE, version: 1, balance: b});
+export const balanceFile = (b: Balance, since: string | null = null) =>
+  JSON.stringify({kind: BALANCE_FILE, version: 1, balance: b, ...(since ? {since} : {})});
+export const balanceFileSince = (v: unknown) => sinceOf((v as Record<string, unknown> | null)?.since);
 export function readBalanceFile(v: unknown): Balance {
   const o = v as Record<string, unknown> | null;
   if (!o || o.kind !== BALANCE_FILE) throw Error('코스 균형 통계 파일이 아니에요.');

@@ -1,4 +1,4 @@
-import {STAR_LOWER} from './star-paths';
+import {STAR_LOWER, STAR_SEAMS} from './star-paths';
 import {COURSES, safePoints, type Course, type StageId} from './courses';
 import {SECTION_START, SECTION_WIDTH} from './variants';
 // Endless voyages chain the island's six authored 3,200px sections in a seeded order.
@@ -31,9 +31,15 @@ export function endlessOrder(seed: string, sections = ENDLESS_SECTIONS) {
   }
   return out.slice(0, sections);
 }
-export function buildEndless(stage: StageId, seed: string, sections = ENDLESS_SECTIONS): Course {
+export function buildEndless(
+  stage: StageId,
+  seed: string,
+  sections = ENDLESS_SECTIONS,
+  // A fixed order instead of the seeded one (scripts/align-stars.ts plays each pair of sections).
+  fixed?: number[],
+): Course {
   const source = COURSES[stage],
-    order = endlessOrder(seed, sections),
+    order = fixed ?? endlessOrder(seed, sections),
     length = endlessLength(sections);
   const section = (x: number) => Math.floor((x - SECTION_START) / SECTION_WIDTH);
   // Intro objects keep their place; every section copy gets a unique id suffix.
@@ -54,9 +60,22 @@ export function buildEndless(stage: StageId, seed: string, sections = ENDLESS_SE
     return out.sort((a, b) => a.x - b.x);
   }
   // No high route here: a star only the island's high route collects takes the low route's height.
+  // Where two sections meet, the hero's way depends on both: a star there takes the height played
+  // for that pair (the first half of a section from the pair with the one before it, 'i' being the
+  // intro; the second half from the pair with the one after it).
+  const seamY = (id: string, x: number) => {
+    const [base, copy] = id.split('~'),
+      i = copy ? Number(copy.slice(1)) : -1;
+    if (i < 0) return undefined;
+    const k = order[i],
+      offset = x - (SECTION_START + i * SECTION_WIDTH),
+      pair = offset < SECTION_WIDTH / 2 ? `${order[i - 1] ?? 'i'}>${k}` : `${k}>${order[i + 1] ?? 'e'}`;
+    return STAR_SEAMS[stage]?.[pair]?.[base];
+  };
   const items = place(source.items, i => i.kind !== 'map').map(i => {
-    const low = i.kind === 'star' ? STAR_LOWER[stage]?.[i.id.split('~')[0]] : undefined;
-    return low === undefined ? i : {...i, y: low};
+    if (i.kind !== 'star') return i;
+    const y = seamY(i.id, i.x) ?? STAR_LOWER[stage]?.[i.id.split('~')[0]];
+    return y === undefined ? i : {...i, y};
   });
   const course: Course = {
     ...source,

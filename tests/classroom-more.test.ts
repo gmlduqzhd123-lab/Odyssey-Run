@@ -254,6 +254,19 @@ test('course balance counts runs, finishes, the stretch of each HP loss and its 
   assert.equal(starAverage(rated), 30.5);
   assert.equal(topShare(rated), 50);
   assert.equal(starAverage(b['beach/classic']), null, 'older counts have no stars');
+  // The day counting began: set by the first counted run, the earlier one kept, cleared with the counts.
+  const {balanceSince, setBalanceSince, clearBalance, balanceFile, balanceFileSince, BALANCE_SINCE_KEY} =
+    await import('../src/storage/balance');
+  assert.match(balanceSince(s)!, /^\d{4}-\d{2}-\d{2}$/);
+  m.delete(BALANCE_SINCE_KEY);
+  setBalanceSince(s, '2026-12-10');
+  setBalanceSince(s, '2026-12-01');
+  setBalanceSince(s, '2026-12-20');
+  setBalanceSince(s, 'nope');
+  assert.equal(balanceSince(s), '2026-12-01');
+  assert.equal(balanceFileSince(JSON.parse(balanceFile({}, '2026-12-01'))), '2026-12-01');
+  clearBalance(s);
+  assert.equal(balanceSince(s), null);
   // Damaged or hostile data is dropped, never trusted.
   assert.deepEqual(
     readBalance('{"x":{"runs":1},"beach/classic":{"runs":-1,"done":5,"hits":"no"}}')['beach/classic'].runs,

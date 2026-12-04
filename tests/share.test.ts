@@ -1,6 +1,7 @@
 import test from 'node:test';
 import {qrSvg} from '../src/systems/qr';
 import assert from 'node:assert/strict';
+import {COURSE_LAYOUT} from '../src/storage/journal';
 import {
   encodeLink,
   decodeLink,
@@ -39,14 +40,28 @@ test('a real run ghost survives the share link, including a Korean name', () => 
   const ghost = {score: r.points, duration: r.time, samples: r.trace.slice(0, Math.floor(r.time) + 1)};
   const link: RivalLink = {kind: 'ghost', name: '지우', stage: 'beach', variant: 'remix-a', score: r.points, ghost};
   const url = linkUrl(link, 'https://example.org/Odyssey-Run/#old');
-  assert.ok(url.startsWith('https://example.org/Odyssey-Run/#g=g1.'));
+  assert.ok(url.startsWith('https://example.org/Odyssey-Run/#g=g2.'));
   assert.ok(url.length < 400, 'fits a phone-scannable QR: ' + url.length);
   const back = parseLinkText(url) as RivalLink;
   assert.equal(back.name, '지우');
   assert.equal(back.variant, 'remix-a');
   assert.equal(back.score, r.points);
   assert.deepEqual(back.ghost.samples, ghost.samples);
+  assert.equal(back.ghost.layout, COURSE_LAYOUT, 'the code carries the course layout');
   assert.ok(qrSvg(url).startsWith('<svg'));
+  // An older g1 code still opens, its layout unknown; a code from a newer game asks for an update.
+  const code = url.split('#g=')[1],
+    body = code.split('.').slice(0, -2).join('.').replace(/^g2/, 'g1'),
+    reseal = (b: string) => {
+      let h = 7;
+      for (const c of b) h = (h * 31 + c.charCodeAt(0)) % 997;
+      return `${b}.${h.toString(36)}`;
+    };
+  const old = decodeLink(reseal(body)) as RivalLink;
+  assert.equal(old.ghost.layout, undefined);
+  assert.deepEqual(old.ghost.samples, ghost.samples);
+  assert.throws(() => decodeLink(reseal(body.replace(/^g1/, 'g2') + '.' + (COURSE_LAYOUT + 1))), /새 버전/);
+  assert.throws(() => decodeLink(reseal('g9.beach')), /새 버전/);
 });
 
 test('contest and result codes round-trip and reject tampering or nonsense', () => {

@@ -5,13 +5,14 @@ import {Runner} from '../src/player/runner';
 import {routeInputs} from '../src/levels/route-inputs';
 import {STAGES, type StageId} from '../src/levels/courses';
 import {VARIANTS, courseKey, type VariantId} from '../src/levels/course-ids';
-import {getCourse, SECTION_START} from '../src/levels/variants';
+import {getCourse, SECTION_START, SECTION_WIDTH} from '../src/levels/variants';
 import {ADVENTURE_PLANS} from '../src/levels/adventure';
 import {gateFor} from '../src/levels/play-extras';
 import {dynamicsFor} from '../src/levels/play-dynamics';
 // The harbor stretch every course of an island shares.
 const SECTION_END = 22400;
-import {STAR_PATHS} from '../src/levels/star-paths';
+import {STAR_PATHS, STAR_SEAMS} from '../src/levels/star-paths';
+import {buildEndless} from '../src/levels/endless';
 // Stars on the hero's way: plays each island course along its high and low route (the authored
 // inputs a player follows) and moves any star neither route collects onto the nearer route's
 // actual path at that x (its height only; the trails keep their spacing). Repeats until every star
@@ -175,6 +176,49 @@ for (const stage of STAGES) {
       if (y !== undefined) (lower[stage] ??= {})[star.id] = Math.round(y);
     }
 }
+// Endless and shuffled voyages join the sections in a new order every day. Where two meet, the
+// hero's way depends on both: every pair (and the intro before a section, the end after it) is
+// played along the low route, and each star there it misses takes the height the hero passes.
+for (const k of Object.keys(STAR_SEAMS)) delete STAR_SEAMS[k];
+const seams: Record<string, Record<string, Record<string, number>>> = {};
+const SECTIONS = 6;
+for (const stage of STAGES) {
+  const orders: {order: number[]; pairs: string[]}[] = [];
+  for (let b = 0; b < SECTIONS; b++) {
+    orders.push({order: [b], pairs: [`i>${b}`, `${b}>e`]});
+    for (let a = 0; a < SECTIONS; a++) if (a !== b) orders.push({order: [a, b], pairs: [`${a}>${b}`]});
+  }
+  for (const {order, pairs} of orders) {
+    const course = buildEndless(stage, 'seams', order.length, order),
+      r = new Runner(stage, 'maps', 'classic', course);
+    r.state = 'playing';
+    r.invincible = 1e9;
+    const input = routeInputs(stage, 'lower', false, 'classic', course),
+      path = new Map<number, number>();
+    let i = 0;
+    while (r.state === 'playing' && r.x < (course.length ?? 0)) {
+      while (i < input.jumps.length && r.x >= input.jumps[i]) {
+        r.jump();
+        i++;
+      }
+      r.slide(input.slides.some(z => r.x >= z.start && r.x < z.end));
+      const from = Math.round(r.x / 5) * 5;
+      r.tick();
+      for (let x = from; x <= Math.round(r.x / 5) * 5; x += 5) path.set(x, r.y - (r.sliding ? 15 : 32));
+    }
+    for (const star of course.items) {
+      const [base, copy] = star.id.split('~');
+      if (star.kind !== 'star' || !copy || r.collected.has(star.id)) continue;
+      const at = Number(copy.slice(1)),
+        k = order[at],
+        first = star.x - (SECTION_START + at * SECTION_WIDTH) < SECTION_WIDTH / 2,
+        pair = first ? `${order[at - 1] ?? 'i'}>${k}` : `${k}>${order[at + 1] ?? 'e'}`,
+        y = path.get(Math.round(star.x / 5) * 5);
+      if (!pairs.includes(pair) || y === undefined) continue;
+      ((seams[stage] ??= {})[pair] ??= {})[base] = Math.round(y);
+    }
+  }
+}
 const body = Object.entries(table)
   .sort(([a], [b]) => a.localeCompare(b))
   .map(
@@ -191,6 +235,8 @@ writeFileSync(
 // or low route) so that every star can be collected by following a route. Do not edit by hand.
 export const STAR_PATHS: Record<string, Record<string, number>> = {\n${body}\n};
 // Heights for endless and shuffled voyages (no high route, no maps): stars the low route would miss.
-export const STAR_LOWER: Record<string, Record<string, number>> = ${JSON.stringify(lower)};\n`,
+export const STAR_LOWER: Record<string, Record<string, number>> = ${JSON.stringify(lower)};
+// Endless and shuffled voyages: heights for stars where two sections meet, per pair of sections.
+export const STAR_SEAMS: Record<string, Record<string, Record<string, number>>> = ${JSON.stringify(seams)};\n`,
 );
 execSync('npx prettier --write src/levels/star-paths.ts');

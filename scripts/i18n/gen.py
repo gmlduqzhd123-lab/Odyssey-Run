@@ -3,9 +3,9 @@ import json, pathlib, runpy
 here = pathlib.Path(__file__).resolve().parent
 root = here.parents[1]
 T = {}
-for f in ('tr.py', 'tr2.py', 'tr3.py', 'tr4.py', 'tr5.py', 'tr6.py', 'tr7.py', 'tr8.py', 'tr9.py', 'tr10.py', 'tr11.py', 'tr12.py', 'tr13.py'):
+for f in ('tr.py', 'tr2.py', 'tr3.py', 'tr4.py', 'tr5.py', 'tr6.py', 'tr7.py', 'tr8.py', 'tr9.py', 'tr10.py', 'tr11.py', 'tr12.py', 'tr13.py', 'tr14.py'):
     ns = runpy.run_path(str(here / f))
-    for k in ('T', 'T2', 'T3', 'T4', 'T5', 'T6', 'T7', 'T8', 'T9', 'T10', 'T11', 'T12', 'T13'):
+    for k in ('T', 'T2', 'T3', 'T4', 'T5', 'T6', 'T7', 'T8', 'T9', 'T10', 'T11', 'T12', 'T13', 'T14'):
         if k in ns: T.update(ns[k])
 for i, (l, L) in enumerate([('en', 'EN'), ('vi', 'VI'), ('zh', 'ZH'), ('ru', 'RU')]):
     lines = [f'export const {L}_5: Record<string, string> = {{']
