@@ -4630,3 +4630,142 @@ body {
 .hero-caption span:empty {
   display: none;
 }
+
+/* ---- In play (2026-12-05) ---- */
+/* Score, hearts and the course title stay readable over a pale sky or the painted sun. */
+.play-ui .score-block strong,
+.play-ui .hp-block strong {
+  text-shadow:
+    0 2px 0 #163449,
+    0 0 8px #10304599;
+}
+.play-ui .route-progress span,
+.play-ui .hud-caption {
+  text-shadow: 0 1px 3px #163449e6;
+}
+/* The share of the course sits at the bar's right end, at a size that can be read. */
+.play-ui .route-progress #progress-label {
+  right: auto;
+  left: calc(100% + 8px);
+  bottom: -5px;
+  font-size: clamp(10px, 1cqw, 14px);
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+  text-shadow: 0 1px 3px #163449e6;
+}
+/* One chip per power; a timed one has a bar that runs down and blinks for its last two seconds. */
+#effects {
+  display: inline-flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+#effects .power {
+  position: relative;
+  padding: 0 6px 4px;
+  border-radius: 4px;
+  background: #ffe09b1f;
+  white-space: nowrap;
+}
+#effects .power > i {
+  position: absolute;
+  left: 5px;
+  right: 5px;
+  bottom: 1px;
+  height: 3px;
+  border-radius: 2px;
+  background: #ffe09b40;
+}
+#effects .power > i > b {
+  display: block;
+  height: 100%;
+  border-radius: 2px;
+  background: #ffe09b;
+}
+#effects .power[data-ending] {
+  color: #fff6dc;
+  background: #ffb8a340;
+}
+#effects .power[data-ending] > i > b {
+  background: #ffb8a3;
+}
+@media (prefers-reduced-motion: no-preference) {
+  #effects .power[data-ending] {
+    animation: power-ending 0.5s ease-in-out infinite alternate;
+  }
+}
+@keyframes power-ending {
+  to {
+    opacity: 0.45;
+  }
+}
+/* The goal, ghost and discovery row steps aside while running (see app-hud: it comes back for a
+   few seconds when one of them changes, in the last tenth and when paused). */
+.play-ui .adventure-hud {
+  transition: opacity 0.3s;
+}
+.play-ui .adventure-hud.quiet {
+  opacity: 0;
+  visibility: hidden;
+  transition:
+    opacity 0.3s,
+    visibility 0s 0.3s;
+}
+/* A pressed button is seen at once, whether a finger, a key or a pad pressed it. */
+#shell .play-ui .control.pressed {
+  filter: brightness(1.18);
+  translate: 0 3px;
+  box-shadow: 0 2px 0 #163449c0;
+  border-color: #fff6dc;
+}
+#shell .play-ui .control.slide.pressed {
+  background: #578c88;
+}
+/* Short landscape phones. The thumb buttons are low and wide, in the sand under the running line
+   (the ground is at 440 of the 540 view: the band below it is about 18.5% of the height), so the
+   course coming in at the right edge is never behind the jump button. The run chips move up to the
+   sky under the hearts, out of the sand where gaps open. */
+@media (orientation: landscape) and (max-height: 420px) {
+  #app[data-portrait='false'] #shell .play-ui .control {
+    --pill: clamp(46px, calc(18.5vh - 10px), var(--control-size, 80px));
+    --pill: clamp(46px, calc(18.5dvh - 10px), var(--control-size, 80px));
+    bottom: calc(max(6px, env(safe-area-inset-bottom)) + var(--control-bottom, 0px));
+    width: calc(var(--control-size, 80px) * 1.3);
+    max-width: none;
+    height: var(--pill);
+    min-height: 0;
+    flex-direction: row;
+    align-items: center;
+    justify-content: center;
+    gap: 6px;
+    padding: 2px 8px;
+    border-radius: 16px;
+  }
+  #app[data-portrait='false'] #shell .play-ui .control.jump {
+    width: calc(var(--jump-size) * 1.3);
+    height: var(--pill);
+    border-radius: 18px;
+  }
+  #app[data-portrait='false'] #shell .play-ui .control span,
+  #app[data-portrait='false'] #shell .play-ui .control.jump span {
+    font-size: calc(var(--pill) * 0.5);
+  }
+  #app[data-portrait='false'] #shell .play-ui .control b {
+    font-size: 15px;
+  }
+  /* A keyboard hint is no use on a phone. */
+  #app[data-portrait='false'] #shell .play-ui .control small {
+    display: none;
+  }
+  #app[data-portrait='false'] .play-ui .run-chips,
+  #app[data-portrait='false'] #shell[data-swapped='true'] .play-ui .run-chips {
+    top: calc(max(55px, 14%) + 4px);
+    bottom: auto;
+    left: max(12px, env(safe-area-inset-left));
+    right: auto;
+    max-width: 60%;
+    align-items: flex-start;
+  }
+  #app[data-portrait='false'] .play-ui .adventure-hud {
+    justify-content: flex-start;
+  }
+}

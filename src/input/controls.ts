@@ -168,9 +168,24 @@ export class Controls {
     if (next.jump && !was.jump) this.actions.jump2?.();
     if (next.slide !== was.slide) this.syncSlide2();
   }
+  // The on-screen buttons light up whatever pressed them (a touch, a key or a pad), so the press
+  // is seen at once and keyboard players learn which button their key stands for.
+  private root: HTMLElement | null = null;
+  private flashTimer: ReturnType<typeof setTimeout> | undefined;
+  private lit(type: 'jump' | 'slide', on: boolean) {
+    this.root?.querySelector(`[data-control="${type}"]`)?.classList.toggle('pressed', on);
+  }
+  private flash() {
+    this.lit('jump', true);
+    clearTimeout(this.flashTimer);
+    this.flashTimer = setTimeout(() => {
+      if (![...this.pointers.values()].includes('jump')) this.lit('jump', false);
+    }, 140);
+  }
   bind(root: HTMLElement) {
     this.buttonAbort.abort();
     this.buttonAbort = new AbortController();
+    this.root = root;
     root.querySelectorAll<HTMLElement>('[data-control]').forEach(button => {
       button.addEventListener(
         'pointerdown',
@@ -187,6 +202,7 @@ export class Controls {
       button.addEventListener(
         'lostpointercapture',
         e => {
+          if (this.pointers.get(e.pointerId) === 'jump') this.lit('jump', false);
           this.pointers.delete(e.pointerId);
           this.syncSlide();
           this.syncSlide2();
@@ -228,6 +244,7 @@ export class Controls {
       this.latched = false;
       this.syncSlide();
     }
+    this.flash();
     this.actions.jump();
   }
   private press() {
@@ -235,16 +252,14 @@ export class Controls {
     this.syncSlide();
   }
   private syncSlide() {
-    if (this.actions.slideToggle?.()) {
-      this.actions.slide(this.latched);
-      return;
-    }
-    this.actions.slide(
-      this.keys.has('ArrowDown') ||
+    const down = this.actions.slideToggle?.()
+      ? this.latched
+      : this.keys.has('ArrowDown') ||
         [...this.pointers.values()].includes('slide') ||
         [...this.buttonKeys.values()].includes('slide') ||
-        this.pad.slide,
-    );
+        this.pad.slide;
+    this.lit('slide', down);
+    this.actions.slide(down);
   }
   clear() {
     this.buttonAbort.abort();
@@ -252,6 +267,9 @@ export class Controls {
     this.pointers.clear();
     this.buttonKeys.clear();
     this.latched = false;
+    clearTimeout(this.flashTimer);
+    this.lit('jump', false);
+    this.lit('slide', false);
     this.actions.slide(false);
     this.actions.slide2?.(false);
   }

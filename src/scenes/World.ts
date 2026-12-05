@@ -66,6 +66,9 @@ export class World extends Phaser.Scene {
   private painted: Phaser.GameObjects.Image[] = [];
   private label!: Phaser.GameObjects.Text;
   private bursts: {text: Phaser.GameObjects.Text; life: number}[] = [];
+  // Where the short pop-up words sit: just above the caption when there is one, so a section's name
+  // never lands on top of an O/X question.
+  private burstY = 180;
   private warning!: Phaser.GameObjects.Text;
   private monsters: Phaser.GameObjects.Image[] = [];
   private projectiles: Phaser.GameObjects.Image[] = [];
@@ -416,8 +419,9 @@ export class World extends Phaser.Scene {
     this.hero.setDisplaySize(66, 88).setRotation(0);
     if (!this.painted.length) {
       this.painted = [0, 1].map(() => this.add.image(0, 0, 'landscape-sheet').setOrigin(0).setVisible(false));
-      // Directly above the sky, below the hills: the course and its hazards stay in front.
-      this.painted.forEach(p => this.children.moveAbove(p, this.bg[0][1]));
+      // In front of the drawn hills and temples (they no longer show through the painting as pale
+      // shapes), behind the course: the course and its hazards stay in front.
+      this.painted.forEach(p => this.children.moveAbove(p, this.bg[2][1]));
       this.children.moveAbove(this.painted[1], this.painted[0]);
     }
     decorFor(run.course).forEach(d => {
@@ -525,7 +529,8 @@ export class World extends Phaser.Scene {
     }
     const line = SPEECH[kind];
     if (line) this.speak(line);
-    if (kind === 'jump' || kind === 'star') return;
+    // A section's name is already the caption's first line for the whole section.
+    if (kind === 'jump' || kind === 'star' || kind === 'highlight') return;
     this.bursts.forEach(b => b.text.destroy());
     this.bursts = [];
     const words: Record<string, string> = {
@@ -547,7 +552,7 @@ export class World extends Phaser.Scene {
     const text = this.add
       .text(
         this.view.width / 2,
-        180,
+        this.burstY,
         translate(
           [
             'near',
@@ -618,7 +623,7 @@ export class World extends Phaser.Scene {
       for (let i = this.bursts.length - 1; i >= 0; i--) {
         const b = this.bursts[i];
         b.life -= Math.min(delta / 1000, 0.05);
-        b.text.setAlpha(Math.min(1, b.life * 2));
+        b.text.setAlpha(Math.min(1, b.life * 2)).setY(this.burstY);
         if (b.life <= 0) {
           b.text.destroy();
           this.bursts.splice(i, 1);
@@ -639,9 +644,9 @@ export class World extends Phaser.Scene {
       }
       const scale = Math.max(190 / f.height, (this.view.width * 1.2) / f.width),
         w = f.width * scale,
-        h = f.height * scale;
-      img
-        .setTexture('landscape-sheet', 'painted-' + view)
+        h = f.height * scale,
+        soft = this.softPainting(view, f);
+      (soft ? img.setTexture(soft) : img.setTexture('landscape-sheet', 'painted-' + view))
         .setDisplaySize(w, h)
         .setPosition(-progress * (w - this.view.width), 330 - h)
         .setAlpha(alpha)
@@ -650,8 +655,30 @@ export class World extends Phaser.Scene {
     };
     const mix = harborMix(r.course, r.x),
       progress = reduced ? 0.35 : Math.min(1, Math.max(0, r.x / r.length));
-    place(own, r.scenery, progress, 0.6 * (1 - mix));
-    place(harbor, 'view-ithaca', reduced ? 0.6 : 0.4 + 0.3 * mix, 0.7 * mix);
+    place(own, r.scenery, progress, 0.85 * (1 - mix));
+    place(harbor, 'view-ithaca', reduced ? 0.6 : 0.4 + 0.3 * mix, 0.85 * mix);
+  }
+  // A copy of a painting whose top and bottom fade out, made once per painting: the panel melts
+  // into the sky above and the sea below instead of ending in straight lines.
+  private softPainting(view: ViewId, f: Phaser.Textures.Frame) {
+    const key = 'painted-soft-' + view;
+    if (this.textures.exists(key)) return key;
+    const w = f.cutWidth,
+      h = f.cutHeight,
+      canvas = this.textures.createCanvas(key, w, h),
+      ctx = canvas?.getContext();
+    if (!canvas || !ctx) return null;
+    ctx.drawImage(f.source.image as CanvasImageSource, f.cutX, f.cutY, w, h, 0, 0, w, h);
+    ctx.globalCompositeOperation = 'destination-in';
+    const fade = ctx.createLinearGradient(0, 0, 0, h);
+    fade.addColorStop(0, 'rgba(0,0,0,0)');
+    fade.addColorStop(0.24, 'rgba(0,0,0,1)');
+    fade.addColorStop(0.9, 'rgba(0,0,0,1)');
+    fade.addColorStop(1, 'rgba(0,0,0,0)');
+    ctx.fillStyle = fade;
+    ctx.fillRect(0, 0, w, h);
+    canvas.refresh();
+    return key;
   }
   private drawRun() {
     const r = this.run;
@@ -1021,6 +1048,7 @@ export class World extends Phaser.Scene {
       .map(line => translate(line))
       .join('\n');
     if (this.label.text !== caption) this.label.setText(caption);
+    this.burstY = caption ? Math.min(180, captionY - this.label.height / 2 - 16) : 180;
   }
   // The comparison voyage runs along the ground beside the hero; only its distance is recorded.
   private drawGhost(r: Runner, cam: number) {
@@ -1212,6 +1240,23 @@ export class World extends Phaser.Scene {
         fx.lineStyle(2, mark, 0.7).lineBetween(mid, 186, mid, Math.max(200, e.y - 34));
         badge(mid, 172);
       }
+    }
+    // The next monster, hazard or gap still past the right edge (about a second away) is announced
+    // at the edge, at its height, with the same 「!」 badge and an arrow pointing in from the right.
+    const edge = this.view.width,
+      reach = edge + 340,
+      ahead: {x: number; y: number}[] = [
+        ...r.enemyStates.filter(e => !e.defeated && !e.repelled).map(e => ({x: e.x - cam, y: e.y + e.h / 2})),
+        ...r.course.obstacles.filter(o => o.role === 'hazard').map(o => ({x: o.x - cam, y: o.y + o.h / 2})),
+        ...r.course.gaps.map(g => ({x: g.x - cam, y: C.ground - 14})),
+      ].filter(a => a.x > edge && a.x < reach);
+    const next = ahead.sort((a, b) => a.x - b.x)[0];
+    if (next && r.state === 'playing') {
+      const y = Math.max(150, Math.min(C.ground - 14, next.y)),
+        x = edge - 20 - (reduced ? 0 : 3 * Math.sin(rt * 10)),
+        a = 0.55 + 0.45 * (1 - (next.x - edge) / (reach - edge));
+      fx.fillStyle(mark, a).fillTriangle(x - 26, y, x - 15, y - 8, x - 15, y + 8);
+      badge(x, y);
     }
   }
   // The camera holds still (only a short shake on a hit, none with reduced motion). It used to zoom

@@ -172,6 +172,9 @@ export class App {
   imported: Save | null = null;
   classImport: ClassBackup | null = null;
   lastHud = '';
+  // The goal/ghost/discovery row shows for a moment at the start and when one of them changes.
+  hudNews = '';
+  hudNewsAt = 0;
   destroyed = false;
   abort = new AbortController();
   view = displayViewport(
