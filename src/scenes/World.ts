@@ -391,6 +391,14 @@ export class World extends Phaser.Scene {
     const context = this.game.canvas.getContext('2d');
     if (context) context.imageSmoothingQuality = 'high';
   }
+  // The sun painted on the home screen's sky (beach-sky.svg: centre 1130,138, radius 63, the sky
+  // scrolled 310), as shares of the view: the hero's caption is centred in it.
+  homeSun() {
+    const v = this.view,
+      sx = this.bgWidth / 1600,
+      sy = this.bgHeight / 540;
+    return {x: (1130 * sx - 310) / v.width, y: (138 * sy - 20) / v.height, r: (63 * sx) / v.width};
+  }
   private backgroundScroll(layer: number, position: number) {
     const width = this.bgWidth,
       offset = ((position % width) + width) % width;

@@ -4613,3 +4613,20 @@ body {
 #shell .play-ui .control.jump span {
   font-size: calc(var(--jump-size) * 0.3);
 }
+/* The hero's caption in the middle of the sun painted on the home sky (placed by the app). */
+.home[data-sun] > .hero-caption {
+  position: absolute;
+  /* Out of the grid: placed against the home screen's own box, not its second column. */
+  grid-row: auto;
+  grid-column: auto;
+  left: var(--sun-x);
+  top: var(--sun-y);
+  width: max(var(--sun-d), 11em);
+  margin: 0;
+  transform: translate(-50%, -50%);
+  align-items: center;
+  text-align: center;
+}
+.hero-caption span:empty {
+  display: none;
+}
