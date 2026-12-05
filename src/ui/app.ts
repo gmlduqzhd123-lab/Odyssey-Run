@@ -541,6 +541,7 @@ export class App {
       `<div class="home">${this.header('ODYSSEY RUN', 'home')}<div class="home-copy"><span class="eyebrow"><i></i> 작은 영웅의 긴 귀환</span><h1 tabindex="-1">오디세이 런<span>이타카로!</span></h1><p>별자리를 잇고, 숨은 이야기를 찾고,<br>우리만의 항구를 완성하러 떠나요.</p><div class="home-actions">${button('islands', '항해 시작 <span>↗</span>', 'primary large')}${this.simple() ? '' : button('codex', icon('map') + ' 지도 도감', 'secondary')}</div>${this.simple() ? '<p class="first-hint">처음이라면 「항해 시작」을 누르고 연습 항해부터 해 보세요.</p>' : ''}<div class="home-status"${this.simple() ? ' hidden' : ''}>${done ? '⚑ 귀환 완료 · ' : ''}도장 ${this.store.data.journal.stamps.length}/${stampIds.length} · 별자리 ${this.store.data.journal.constellations.length}/${constellationIds.length} · 이야기 ${this.store.data.journal.stories.length}/${storyIds.length}</div>${this.offline?.waiting ? `<div class="update-bar" role="status"><span>새 버전이 준비됐어요.</span>${button('update', '지금 업데이트', 'secondary')}</div>` : ''}</div><div class="hero-caption"><span>${this.hero().eyebrow}</span><b>${this.hero().title}</b><i>${this.hero().line}</i></div>${((more: string) => (this.simple() ? `<details class="home-bottom home-more"><summary>더 보기</summary>${more}</details>` : `<div class="home-bottom">${more}</div>`))(`${button('challenges', '⚔ 특별 항해', 'text-button')}${button('wardrobe', '♧ 영웅의 옷장', 'text-button')}${button('harbor', '⚓ 나의 항구', 'text-button')}${button('journal', '✧ 모험 수첩', 'text-button')}${button('feats', '🏅 업적', 'text-button')}${button('chronicle', '📜 연대기', 'text-button')}${this.simple() ? button('codex', '🗺 지도 도감', 'text-button') : ''}${button('settings', '⚙ 설정', 'text-button')}${button('quit', '게임 종료', 'text-button')}`)}</div>`,
       'home',
     );
+    this.placeHeroCaption();
     // Reminders for grown-ups (backups, storage) are not shown in 처음 모드.
     if (!this.reminded && !this.simple()) {
       this.reminded = true;
@@ -1859,6 +1860,26 @@ export class App {
     // Turned sideways while asked to: the run starts.
     else if (!portrait && this.run && this.screen === 'rotate') this.beginCountdown();
   }
+  // The hero's name and line sit in the middle of the sun painted on the home screen's sky; where
+  // the sun is cut off at the edge (narrow screens) the caption keeps its own place.
+  placeHeroCaption() {
+    const home = this.ui.querySelector<HTMLElement>('.home'),
+      game = document.querySelector('#game')?.getBoundingClientRect();
+    if (!home || !game?.width) return;
+    const sun = this.world.homeSun(),
+      box = home.getBoundingClientRect(),
+      r = sun.r * game.width,
+      cx = sun.x * game.width;
+    if (cx + r > game.width * 0.98 || cx - r < game.width * 0.5) {
+      delete home.dataset.sun;
+      return;
+    }
+    home.dataset.sun = '';
+    // In the home screen's own box (it scrolls on short screens; the canvas does not).
+    home.style.setProperty('--sun-x', `${Math.round(game.left + cx - box.left)}px`);
+    home.style.setProperty('--sun-y', `${Math.round(game.top + sun.y * game.height - box.top + home.scrollTop)}px`);
+    home.style.setProperty('--sun-d', `${Math.round(r * 2)}px`);
+  }
   resizeDisplay() {
     if (!this.game?.isBooted || this.destroyed) return;
     const rect = document.querySelector('#game')!.getBoundingClientRect(),
@@ -1876,6 +1897,7 @@ export class App {
     this.game.scale.refresh();
     this.world.syncDisplay();
     this.split.resize();
+    if (this.screen === 'home') this.placeHeroCaption();
     // The quit screen sleeps the loop; draw one frame so the resized canvas is not left blank.
     if (this.screen === 'quit') this.game.loop.wake();
   }
