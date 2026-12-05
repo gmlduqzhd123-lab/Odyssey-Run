@@ -27,7 +27,8 @@ import {TOTAL_MAPS} from './book-nav';
 import Phaser from 'phaser';
 import {C} from '../config';
 import {COURSES, STAGES, type StageId} from '../levels/courses';
-import {Runner} from '../player/runner';
+import type {Runner} from '../player/runner';
+import {loadRunner, runnerClass, runnerReady} from '../player/runner-ref';
 import {Profiles, profileKey, readBook, PROFILES_KEY} from '../storage/profiles';
 import {
   dropRemixGhosts,
@@ -314,7 +315,8 @@ export class App {
         // The settings page is fetched once the home screen is up and the device is idle.
         const idle = (window as Window & {requestIdleCallback?: (f: () => void) => void}).requestIdleCallback;
         // So are the contact outlines every run needs (a run waits for them if they are late).
-        const soon = () => void Promise.all([settingsView(), loadContactMasks(), loadQuizText()]).catch(() => {});
+        const soon = () =>
+          void Promise.all([settingsView(), loadContactMasks(), loadQuizText(), loadRunner()]).catch(() => {});
         if (idle) idle(soon);
         else setTimeout(soon, 1500);
       },
@@ -615,6 +617,7 @@ export class App {
           show();
         }),
         masksReady() ? null : loadContactMasks().then(more),
+        runnerReady() ? null : loadRunner(),
         quizReady() ? null : loadQuizText().then(more),
       ]);
     } catch {
@@ -691,9 +694,9 @@ export class App {
   start() {
     // The contact outlines and the O/X questions are fetched while the home screen is idle; on a very slow first visit
     // the run starts once they are here.
-    if (!masksReady() || !quizReady()) {
+    if (!masksReady() || !quizReady() || !runnerReady()) {
       const screen = this.screen;
-      void Promise.all([loadContactMasks(), loadQuizText()])
+      void Promise.all([loadContactMasks(), loadQuizText(), loadRunner()])
         .then(() => this.screen === screen && !this.destroyed && this.start())
         .catch(() => this.error());
       return;
@@ -708,6 +711,7 @@ export class App {
     this.abandon();
     this.sound.setStage(this.selected, true);
     this.result = null;
+    const Runner = runnerClass();
     this.run = new Runner(
       this.selected,
       this.selectedGoal,

@@ -17,6 +17,7 @@ import {prologueCourse, PROLOGUE_TITLE} from '../levels/prologue';
 import {HEROES} from '../systems/heroes';
 import {recordRun} from '../storage/feats';
 import {loadContactMasks} from '../systems/contact';
+import {loadRunner} from '../player/runner-ref';
 import {MAKER_SLOTS, buildCustom, checkCustom} from '../levels/maker';
 import type {App} from './app';
 import {shareView, duoModule, duoView} from './app-shared';
@@ -60,7 +61,7 @@ export const specialMethods = {
     this.world.showHome();
     const open = STAGES.filter(id => unlocked(this.store.data, id) && this.lock.lessonOpen(id));
     void this.later(
-      () => Promise.all([loadContactMasks(), duoView()]),
+      () => Promise.all([loadContactMasks(), duoView(), loadRunner()]).then(([, v]) => v),
       () => {
         this.duoCourses = this.duoCourseList();
         this.set(
