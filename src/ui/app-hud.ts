@@ -100,6 +100,21 @@ export const hudMethods = {
           ? `${who} · 나란히`
           : `${who} ${Math.floor(Math.abs(r.x - ghost) / 10)}m ${r.x >= ghost ? '앞' : '뒤'}`,
     );
+    // The goal, ghost and discovery row is not read while running: it shows for the first seconds,
+    // for a few seconds after one of them moves on, in the last tenth (a close race) and when paused.
+    const news = `${r.goalProgress}|${r.goalComplete}|${r.constellations.size}|${this.ghostSign}`;
+    if (news !== this.hudNews || this.hudNewsAt > r.time) [this.hudNews, this.hudNewsAt] = [news, r.time];
+    this.ui
+      .querySelector('.adventure-hud')
+      ?.classList.toggle(
+        'quiet',
+        r.state === 'playing' && r.time >= 4 && r.time - this.hudNewsAt >= 3 && r.x < r.length * 0.9,
+      );
+    // Power-up bars run down smoothly; their names and seconds change only once a second.
+    this.ui.querySelectorAll<HTMLElement>('#effects [data-left]').forEach(bar => {
+      const left = r[bar.dataset.left as 'wings' | 'magnet' | 'lantern'];
+      bar.style.width = `${Math.max(0, Math.min(100, (left / C.effect) * 100))}%`;
+    });
     const text = [
       r.hp,
       r.points,
@@ -176,19 +191,33 @@ export const hudMethods = {
           : `🎯 ${m.kind === 'stars' ? '별빛' : '몬스터 밟기'} ${Math.min(m.progress, m.goal)}/${m.goal} · ${Math.ceil(m.until - r.time)}초`,
     );
     this.setText('#discovery-progress', `✧ 별자리 ${r.constellations.size}/3 · 회피 ${r.nearMisses.size}`);
-    this.setText(
-      '#effects',
-      [
-        r.shield ? '⬡ 방패' : '',
-        r.trident ? '⚒ 삼지창 1회' : '',
-        r.rule === 'lantern' ? '신탁의 등불' : r.lantern > 0 ? `등불 ${Math.ceil(r.lantern)}초` : '',
-        r.wings > 0 ? `날개 ${Math.ceil(r.wings)}초` : '',
-        r.rule === 'magnet' ? '신탁의 자석' : r.magnet > 0 ? `자석 ${Math.ceil(r.magnet)}초` : '',
-      ]
-        .filter(Boolean)
-        // Each chip on its own, so a translation never has to split the joined line.
-        .map(t => translate(t))
-        .join(' · '),
-    );
+    // One chip per power: a timed one carries a bar that runs down and blinks for its last two seconds.
+    const timed = (name: string, key: 'wings' | 'magnet' | 'lantern') => ({name, key, ending: r[key] <= 2});
+    const powers = [
+      r.shield ? {name: '⬡ 방패'} : null,
+      r.trident ? {name: '⚒ 삼지창 1회'} : null,
+      r.rule === 'lantern'
+        ? {name: '신탁의 등불'}
+        : r.lantern > 0
+          ? timed(`등불 ${Math.ceil(r.lantern)}초`, 'lantern')
+          : null,
+      r.wings > 0 ? timed(`날개 ${Math.ceil(r.wings)}초`, 'wings') : null,
+      r.rule === 'magnet'
+        ? {name: '신탁의 자석'}
+        : r.magnet > 0
+          ? timed(`자석 ${Math.ceil(r.magnet)}초`, 'magnet')
+          : null,
+    ].filter(p => p !== null);
+    // Each chip on its own, so a translation never has to split a joined line.
+    this.ui.querySelector('#effects')!.innerHTML = powers
+      .map(
+        p =>
+          `<span class="power"${'key' in p && p.ending ? ' data-ending' : ''}>${esc(translate(p.name))}${
+            'key' in p
+              ? `<i aria-hidden="true"><b data-left="${p.key}" style="width:${Math.min(100, (r[p.key] / C.effect) * 100)}%"></b></i>`
+              : ''
+          }</span>`,
+      )
+      .join('');
   },
 };
