@@ -140,9 +140,14 @@ try {
   const jb = (await p.locator('[data-control="jump"]').boundingBox())!,
     sb = (await p.locator('[data-control="slide"]').boundingBox())!;
   // The chosen size (96) is the duck button's; jump is about 1.45 times it, up to 32% of the height.
+  // On this short landscape phone both are low and wide (1.3 times as wide), as tall as the sand
+  // band under the running line (18.5% of the height, less a margin), so the course coming in at
+  // the right edge is not behind the jump button.
   const vh = p.viewportSize()!.height;
-  expect(sb.width).toBe(96);
-  expect(jb.width).toBeCloseTo(Math.min(96 * 1.45, vh * 0.32), 0);
+  expect(sb.width).toBeCloseTo(96 * 1.3, 0);
+  expect(jb.width).toBeCloseTo(Math.min(96 * 1.45, vh * 0.32) * 1.3, 0);
+  expect(jb.height).toBeCloseTo(vh * 0.185 - 10, 0);
+  expect(sb.height).toBeCloseTo(jb.height, 0);
   expect(jb.x).toBeLessThan(sb.x);
   await input('jump');
   await p.clock.runFor(1100);
