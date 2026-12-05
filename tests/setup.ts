@@ -5,3 +5,6 @@ useContactMasks(CONTACT_MASKS);
 import {QUIZ} from '../src/levels/quiz-text';
 import {useQuizText} from '../src/levels/quiz';
 useQuizText(QUIZ);
+import {Runner} from '../src/player/runner';
+import {useRunner} from '../src/player/runner-ref';
+useRunner(Runner);

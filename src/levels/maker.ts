@@ -2,7 +2,7 @@ import {C} from '../config';
 import {POUNDER, SPIKES, safePoints, type Course, type StageId, COURSES} from './courses';
 import type {EnemyPlacement} from './enemies';
 import {routeInputs} from './route-inputs';
-import {Runner} from '../player/runner';
+import {runnerClass} from '../player/runner-ref';
 // Courses students build from blocks and share by QR. Each block is 1,000px with a short star
 // trail before its challenge; a course is checked by running it with the authored route inputs,
 // so only a course that can be finished without losing a heart can be shared.
@@ -111,7 +111,8 @@ export function buildCustom(stage: StageId, blocks: string, title = '나만의 �
 // Runs the course with the same inputs the island checks use. Damage or a fall means a block
 // placement a classmate could not reasonably clear.
 export function checkCustom(course: Course) {
-  const r = new Runner(course.id, 'maps', 'classic', course),
+  const Runner = runnerClass(),
+    r = new Runner(course.id, 'maps', 'classic', course),
     p = routeInputs(course.id, 'lower', false, 'classic', course);
   r.state = 'playing';
   let i = 0;

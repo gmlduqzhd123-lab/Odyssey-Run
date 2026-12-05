@@ -83,14 +83,24 @@ test('a jump is as high after ducking as standing, and one pressed under a low g
   assert.ok(r.x >= gate.x + gate.w - 40, 'not before the gate ended');
 });
 
-test('every star of an endless or shuffled voyage lies on the low route, whatever the order of sections', async () => {
+test('every star of an endless or shuffled voyage lies on the low route, for every pair of sections', async () => {
   const {buildEndless} = await import('../src/levels/endless');
+  // One order that has every section followed by every other once (an Euler circuit over the 30
+  // ordered pairs), and each section alone (the intro before it and the end after it).
+  const pairs = new Map([0, 1, 2, 3, 4, 5].map(a => [a, [0, 1, 2, 3, 4, 5].filter(b => b !== a)])),
+    stack = [0],
+    circuit: number[] = [];
+  while (stack.length) {
+    const top = stack.at(-1)!,
+      next = pairs.get(top)!;
+    if (next.length) stack.push(next.shift()!);
+    else circuit.unshift(stack.pop()!);
+  }
+  assert.equal(circuit.length, 31, 'every ordered pair once');
+  const orders = [circuit, ...[0, 1, 2, 3, 4, 5].map(k => [k])];
   for (const stage of STAGES)
-    for (const [seed, sections] of [
-      ['2026-12-04', 12],
-      ['shuffle:2026-12-05', 6],
-    ] as const) {
-      const course = buildEndless(stage, `${seed}:${stage}`, sections),
+    for (const order of orders) {
+      const course = buildEndless(stage, 'pairs', order.length, order),
         r = new Runner(stage, 'maps', 'classic', course);
       r.state = 'playing';
       r.invincible = 1e9;
@@ -105,6 +115,6 @@ test('every star of an endless or shuffled voyage lies on the low route, whateve
         r.tick();
       }
       const missed = course.items.filter(s => s.kind === 'star' && !r.collected.has(s.id)).map(s => s.id);
-      assert.deepEqual(missed, [], `${stage} ${seed}`);
+      assert.deepEqual(missed, [], `${stage} ${order.join('')} (run npm run stars:align after changing a course)`);
     }
 });

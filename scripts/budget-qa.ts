@@ -12,7 +12,7 @@ import {SaveStore, mergeResult} from '../src/storage/save';
 // CPU slowed four times (a budget Chromebook) the home screen opens and a run keeps its pace, also
 // where the effects pile up: a storm, the chase scene and fever time on the same stretch.
 const url = process.env.QA_URL || 'http://localhost:4176/Odyssey-Run/',
-  BUDGET = {indexGzipKB: 128, coreMB: 3.5, homeMs: 9000, paceShare: 0.7, p95FrameMs: 150},
+  BUDGET = {indexGzipKB: 124, coreMB: 3.5, homeMs: 9000, paceShare: 0.7, p95FrameMs: 150},
   results: Record<string, unknown> = {},
   problems: string[] = [];
 // Every script the page loads at start (the entry and the chunks it imports), Phaser aside: it

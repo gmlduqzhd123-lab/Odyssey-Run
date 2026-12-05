@@ -8,6 +8,7 @@ import {PROLOGUE_TITLE} from '../levels/prologue';
 import {recordRun} from '../storage/feats';
 import type {MakerDraft} from './maker-view';
 import {loadContactMasks} from '../systems/contact';
+import {loadRunner} from '../player/runner-ref';
 import {MAKER_SLOTS, buildCustom, checkCustom, isBlocks, randomBlocks, BLOCKS, type BlockId} from '../levels/maker';
 import type {App} from './app';
 import {pageViews, makerView, MAKER_KEY} from './app-shared';
@@ -44,7 +45,7 @@ export const makerMethods = {
     if (!unlocked(this.store.data, d.stage)) d.stage = 'beach';
     // Checking a course runs it, which needs the contact outlines.
     void this.later(
-      () => loadContactMasks().then(makerView),
+      () => Promise.all([loadContactMasks(), loadRunner()]).then(makerView),
       m =>
         this.set(
           m.makerMarkup(this.header('코스 만들기', 'challenges'), d, id => unlocked(this.store.data, id), message),
