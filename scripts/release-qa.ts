@@ -206,13 +206,18 @@ try {
     await tap('[data-action="start"]');
     await finishCount();
   } else {
-    // Part 2: the islands before the last two are marked finished, then the run starts there.
+    // Part 2: turning the sound off writes the first save; the islands before the last two are then
+    // marked finished (with a record the save check accepts) and the run starts there.
+    await tap('[data-action="settings"]');
+    await p.locator('[data-setting="music"]').uncheck();
+    await p.locator('[data-setting="sfx"]').uncheck();
+    await expect.poll(async () => (await save())?.settings?.music).toBe(false);
     await p.evaluate(last => {
       const k = Object.keys(localStorage).find(k => k.startsWith('odyssey-run:') && k.endsWith(':save'))!,
         data = JSON.parse(localStorage.getItem(k)!);
-      for (const id of Object.keys(data.stages)) if (!(last as string[]).includes(id)) data.stages[id].complete = true;
-      data.settings.music = false;
-      data.settings.sfx = false;
+      for (const id of Object.keys(data.stages))
+        if (!(last as string[]).includes(id))
+          Object.assign(data.stages[id], {complete: true, bestScore: 3000, bestRating: 1, bestStars: 0});
       localStorage.setItem(k, JSON.stringify(data));
     }, STAGES.slice(-2));
     await p.reload();

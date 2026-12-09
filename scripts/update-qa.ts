@@ -130,9 +130,9 @@ try {
   await p2.waitForSelector('.play-ui');
   saved = await p.evaluate(() => Object.entries(localStorage).sort((a, b) => a[0].localeCompare(b[0])));
   await tap('[data-action="offline-refresh"]');
-  await expect(p.locator('.daily-card')).toContainText('새 버전이 준비됐어요');
+  await expect(p.locator('.offline-update')).toContainText('새 버전이 준비됐어요');
   await tap('[data-action="update"]');
-  await expect(p.locator('.daily-card')).toContainText('다른 탭에서 항해', {timeout: 10000});
+  await expect(p.locator('.offline-update')).toContainText('다른 탭에서 항해', {timeout: 10000});
   expect(await p.evaluate(() => Object.entries(localStorage).sort((a, b) => a[0].localeCompare(b[0])))).toEqual(saved);
   results.push({busyOtherTabBlocksUpdate: true});
   await p2.locator('[data-action="pause"]').first().tap();
