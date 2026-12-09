@@ -1429,4 +1429,8 @@ export const EN_5: Record<string, string> = {
     'This island is not on this device yet. Connect to Wi-Fi and download it in Settings → Island downloads & updates; after that it runs without Wi-Fi.',
   '점프 버튼이 땅선 위로 올라와 다가오는 장애물을 가릴 수 있어요. 「아래에서 올리기」나 「버튼 크기」를 줄여 보세요.':
     'The jump button rises above the running line and can hide obstacles coming in. Lower 「Raise from the bottom」 or 「Button size」.',
+  '⚒ 삼지창': '⚒ Trident',
+  날개: 'Wings',
+  자석: 'Magnet',
+  등불: 'Lantern',
 };

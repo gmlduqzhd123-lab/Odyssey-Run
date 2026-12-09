@@ -4818,3 +4818,21 @@ body {
 .layout-warning[hidden] {
   display: none;
 }
+
+/* ---- In-play readability (2026-12-09) ---- */
+/* The goal, ghost and discovery row, while it shows, reads clearly over the painting. */
+.play-ui .adventure-hud > span {
+  background: #143a4de0;
+  font-weight: 600;
+}
+/* Short landscape phones: the chip row may run a little wider (still clear of the score and the
+   buttons above it), so a full set of powers and the star goal stay on one line. */
+@media (orientation: landscape) and (max-height: 420px) {
+  #app[data-portrait='false'] .play-ui .run-chips,
+  #app[data-portrait='false'] #shell[data-swapped='true'] .play-ui .run-chips {
+    max-width: 74%;
+  }
+  #app[data-portrait='false'] .play-ui .run-details {
+    gap: 10px;
+  }
+}
