@@ -5,6 +5,7 @@ import {readFile, writeFile, mkdir} from 'node:fs/promises';
 import {routeInputs} from './check-routes';
 import {bossInputs} from '../src/levels/bosses';
 import {STAGES} from '../src/levels/courses';
+import {stampIds} from '../src/levels/adventure';
 import {dailySpec, koreanDay} from '../src/levels/daily';
 const url = process.env.QA_URL || 'http://localhost:4176/Odyssey-Run/',
   engine = process.env.QA_ENGINE || 'chromium',
@@ -212,14 +213,20 @@ try {
     await p.locator('[data-setting="music"]').uncheck();
     await p.locator('[data-setting="sfx"]').uncheck();
     await expect.poll(async () => (await save())?.settings?.music).toBe(false);
-    await p.evaluate(last => {
-      const k = Object.keys(localStorage).find(k => k.startsWith('odyssey-run:') && k.endsWith(':save'))!,
-        data = JSON.parse(localStorage.getItem(k)!);
-      for (const id of Object.keys(data.stages))
-        if (!(last as string[]).includes(id))
-          Object.assign(data.stages[id], {complete: true, bestScore: 3000, bestRating: 1, bestStars: 0});
-      localStorage.setItem(k, JSON.stringify(data));
-    }, STAGES.slice(-2));
+    // The sun sail in the wardrobe needs three challenge stamps, earned on the skipped islands in a full run.
+    const stamps = stampIds.filter(s => !STAGES.slice(-2).some(id => s.startsWith(id + '-'))).slice(0, 3);
+    await p.evaluate(
+      ([last, stamps]) => {
+        const k = Object.keys(localStorage).find(k => k.startsWith('odyssey-run:') && k.endsWith(':save'))!,
+          data = JSON.parse(localStorage.getItem(k)!);
+        for (const id of Object.keys(data.stages))
+          if (!(last as string[]).includes(id))
+            Object.assign(data.stages[id], {complete: true, bestScore: 3000, bestRating: 1, bestStars: 0});
+        data.journal.stamps = stamps;
+        localStorage.setItem(k, JSON.stringify(data));
+      },
+      [STAGES.slice(-2), stamps],
+    );
     await p.reload();
     await p.waitForSelector('.home');
     await p.clock.runFor(34);
