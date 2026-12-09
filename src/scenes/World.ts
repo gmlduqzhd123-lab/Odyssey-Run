@@ -65,6 +65,10 @@ export class World extends Phaser.Scene {
   // The painted landscape (and the harbor of Ithaca fading in near the end), between the sky and the hills.
   private painted: Phaser.GameObjects.Image[] = [];
   private label!: Phaser.GameObjects.Text;
+  private captionBand!: Phaser.GameObjects.Graphics;
+  // An O/X question is on screen; news that would cover it is held until the gate is passed.
+  private quiz = false;
+  private held: {kind: string; x: number; y: number; message?: string} | null = null;
   private bursts: {text: Phaser.GameObjects.Text; life: number}[] = [];
   // Where the short pop-up words sit: just above the caption when there is one, so a section's name
   // never lands on top of an O/X question.
@@ -104,6 +108,7 @@ export class World extends Phaser.Scene {
   photo(pose: 'run' | 'jump' | 'crouch' | 'cheer' | null) {
     this.posed = pose;
     this.label?.setVisible(!pose);
+    this.captionBand?.setVisible(!pose);
     this.warning?.setVisible(!pose);
     this.cue?.setVisible(!pose);
     this.bursts.forEach(b => b.text.setVisible(!pose));
@@ -208,6 +213,7 @@ export class World extends Phaser.Scene {
         resolution: this.host.density(),
       })
       .setOrigin(0.5);
+    this.captionBand = this.add.graphics();
     this.warning = this.add
       .text(590, 260, '', {
         fontFamily: "'Odyssey UI', sans-serif",
@@ -357,6 +363,9 @@ export class World extends Phaser.Scene {
     this.ghostTag.setVisible(false);
     this.weatherFx.clear();
     this.label.setText('');
+    this.captionBand.clear();
+    this.held = null;
+    this.quiz = false;
     this.warning.setText('');
     this.cue?.setText('');
     this.speech?.setText('');
@@ -498,8 +507,11 @@ export class World extends Phaser.Scene {
     this.dust = [];
     this.wasGrounded = true;
     this.cue.setText('');
+    this.held = null;
+    this.quiz = false;
     this.hero.setDepth(10);
     this.label.setDepth(20);
+    this.captionBand.setDepth(19);
     this.fx.setDepth(15);
     this.drawRun();
   }
@@ -526,6 +538,11 @@ export class World extends Phaser.Scene {
     if ((kind === 'hurt' || kind === 'fall') && !this.host.reduced()) {
       this.flash = 0.12;
       this.shake = 0.25;
+    }
+    // While an O/X question is up, only hits and the answer itself flash over it; other news waits.
+    if (this.quiz && !['jump', 'star', 'highlight', 'hurt', 'fall', 'block', 'gate', 'strike'].includes(kind)) {
+      this.held = {kind, x, y, message};
+      return;
     }
     const line = SPEECH[kind];
     if (line) this.speak(line);
@@ -738,6 +755,20 @@ export class World extends Phaser.Scene {
       start = gap.x + gap.w;
     }
     groundSpan(start, cam + this.view.width + 120);
+    // A gap reads as a hole, not as a seam in the ground: it darkens downwards and its two edges
+    // show a dirt lip, so it stands out even half behind a thumb button.
+    for (const gap of r.course.gaps) {
+      const x = gap.x - cam;
+      if (x + gap.w < -20 || x > this.view.width + 20) continue;
+      g.fillStyle(dark ? 0x10161d : 0x0f3140, 0.5).fillRect(x, 440, gap.w, 200);
+      g.fillStyle(dark ? 0x0b1015 : 0x0a2430, 0.35).fillRect(x, 470, gap.w, 170);
+      g.fillStyle(dark ? 0x39424c : 0x7a5f45, 0.95)
+        .fillRect(x - 6, 440, 6, 44)
+        .fillRect(x + gap.w, 440, 6, 44);
+      g.lineStyle(3, dark ? 0xd3dbe0 : 0xf4e3bb, 0.95)
+        .lineBetween(x - 8, 440, x, 440)
+        .lineBetween(x + gap.w, 440, x + gap.w + 8, 440);
+    }
     this.obstacles.forEach((s, i) => {
       const o = r.course.obstacles[i],
         p = obstaclePose(o, rx),
@@ -836,6 +867,22 @@ export class World extends Phaser.Scene {
       );
     const fx = this.fx;
     fx.clear();
+    // A low gate hangs from two chains, so it reads as something to duck under rather than a wall
+    // to jump; a shadow line marks its underside.
+    r.course.obstacles.forEach(o => {
+      if (o.kind !== 'gate') return;
+      const x = o.x - cam;
+      if (x + o.w < -20 || x > this.view.width + 20) return;
+      for (const cx of [x + 24, x + o.w - 24])
+        for (let y = o.y - 12, k = 0; y > o.y - 150; y -= 13, k++)
+          fx.lineStyle(3, dark ? 0x9aa5ad : 0x5f5a52, Math.max(0.15, 0.95 - k * 0.06)).strokeEllipse(
+            cx,
+            y,
+            k % 2 ? 4 : 9,
+            14,
+          );
+      fx.fillStyle(0x1b2a33, 0.4).fillRect(x + 6, o.y + o.h, o.w - 12, 5);
+    });
     // Circe's spell: a violet haze over the stretch, with slow sparkles; it thins once moly is eaten.
     r.course.spells?.forEach(z => {
       const x = z.x - cam;
@@ -1030,10 +1077,16 @@ export class World extends Phaser.Scene {
       caption = step.text;
     }
     const gate = r.gate;
-    if (gate && r.gateSaid === null && r.x >= gate.x - 1500 && r.x < gate.x) {
-      const g = gateStatement(gate);
-      captionX = 560;
-      caption = `O/X · ${g.question} → ${g.option}\nO라면 점프해서 ⭕, X라면 그대로 달려 ❌`;
+    this.quiz = false;
+    if (gate && r.gateSaid === null && r.x < gate.x) {
+      const g = gateStatement(gate),
+        // A longer statement shows sooner: about 2.5 s plus a second per 9 letters (4.7–8 s at full speed).
+        lead = Math.min(2600, Math.max(1500, C.speed * (2.5 + (g.question.length + g.option.length) / 9)));
+      if (r.x >= gate.x - lead) {
+        captionX = 560;
+        caption = `O/X · ${g.question} → ${g.option}\nO라면 점프해서 ⭕, X라면 그대로 달려 ❌`;
+        this.quiz = true;
+      }
     }
     if (r.course.mode === 'boss') {
       captionX = 576;
@@ -1048,7 +1101,22 @@ export class World extends Phaser.Scene {
       .map(line => translate(line))
       .join('\n');
     if (this.label.text !== caption) this.label.setText(caption);
-    this.burstY = caption ? Math.min(180, captionY - this.label.height / 2 - 16) : 180;
+    // A soft dark band behind the caption keeps it readable over the busy painting.
+    const band = this.captionBand.clear();
+    if (caption) {
+      const b = this.label.getBounds();
+      band
+        .fillStyle(0x163042, this.quiz ? 0.62 : 0.42)
+        .fillRoundedRect(b.x - 14, b.y - 6, b.width + 28, b.height + 12, 12);
+      if (this.quiz)
+        band.lineStyle(2, 0xf3d58b, 0.75).strokeRoundedRect(b.x - 14, b.y - 6, b.width + 28, b.height + 12, 12);
+    }
+    this.burstY = caption ? Math.min(180, captionY - this.label.height / 2 - 30) : 180;
+    if (!this.quiz && this.held && !this.bursts.length) {
+      const h = this.held;
+      this.held = null;
+      this.feedback(h.kind, h.x, h.y, h.message);
+    }
   }
   // The comparison voyage runs along the ground beside the hero; only its distance is recorded.
   private drawGhost(r: Runner, cam: number) {

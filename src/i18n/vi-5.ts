@@ -1413,4 +1413,8 @@ export const VI_5: Record<string, string> = {
     'Đảo này chưa có trên thiết bị. Hãy kết nối Wi-Fi rồi tải trong Cài đặt → Tải về & cập nhật đảo; từ lần sau có thể chạy không cần Wi-Fi.',
   '점프 버튼이 땅선 위로 올라와 다가오는 장애물을 가릴 수 있어요. 「아래에서 올리기」나 「버튼 크기」를 줄여 보세요.':
     'Nút nhảy cao hơn đường chạy và có thể che chướng ngại vật đang tới. Hãy giảm 「Đẩy lên từ dưới」 hoặc 「Kích thước nút」.',
+  '⚒ 삼지창': '⚒ Đinh ba',
+  날개: 'Cánh',
+  자석: 'Nam châm',
+  등불: 'Đèn lồng',
 };

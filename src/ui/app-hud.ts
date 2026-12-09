@@ -195,20 +195,13 @@ export const hudMethods = {
     const timed = (name: string, key: 'wings' | 'magnet' | 'lantern') => ({name, key, ending: r[key] <= 2});
     const powers = [
       r.shield ? {name: '⬡ 방패'} : null,
-      r.trident ? {name: '⚒ 삼지창 1회'} : null,
-      r.rule === 'lantern'
-        ? {name: '신탁의 등불'}
-        : r.lantern > 0
-          ? timed(`등불 ${Math.ceil(r.lantern)}초`, 'lantern')
-          : null,
-      r.wings > 0 ? timed(`날개 ${Math.ceil(r.wings)}초`, 'wings') : null,
-      r.rule === 'magnet'
-        ? {name: '신탁의 자석'}
-        : r.magnet > 0
-          ? timed(`자석 ${Math.ceil(r.magnet)}초`, 'magnet')
-          : null,
+      r.trident ? {name: '⚒ 삼지창'} : null,
+      r.rule === 'lantern' ? {name: '신탁의 등불'} : r.lantern > 0 ? timed('등불', 'lantern') : null,
+      r.wings > 0 ? timed('날개', 'wings') : null,
+      r.rule === 'magnet' ? {name: '신탁의 자석'} : r.magnet > 0 ? timed('자석', 'magnet') : null,
     ].filter(p => p !== null);
-    // Each chip on its own, so a translation never has to split a joined line.
+    // Each chip on its own, so a translation never has to split a joined line. A timed power shows its
+    // time as the bar under its name (blinking for the last two seconds), which keeps the row short.
     this.ui.querySelector('#effects')!.innerHTML = powers
       .map(
         p =>
