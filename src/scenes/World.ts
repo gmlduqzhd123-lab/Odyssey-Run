@@ -673,7 +673,7 @@ export class World extends Phaser.Scene {
     const fade = ctx.createLinearGradient(0, 0, 0, h);
     fade.addColorStop(0, 'rgba(0,0,0,0)');
     fade.addColorStop(0.24, 'rgba(0,0,0,1)');
-    fade.addColorStop(0.9, 'rgba(0,0,0,1)');
+    fade.addColorStop(0.96, 'rgba(0,0,0,1)');
     fade.addColorStop(1, 'rgba(0,0,0,0)');
     ctx.fillStyle = fade;
     ctx.fillRect(0, 0, w, h);
@@ -1216,8 +1216,6 @@ export class World extends Phaser.Scene {
     // Colour-safe: yellow and black instead of red (the 「!」 shape stays the same).
     const prefs = this.host.cosmetics(),
       safe = prefs.colorSafe,
-      // With the buttons swapped the jump button is on the left, where monsters have already passed.
-      buttonRight = !prefs.touch?.swapped,
       mark = safe ? 0xffd500 : 0xd8352a,
       glyph = safe ? 0x111111 : 0xffffff;
     const badge = (x: number, y: number) => {
@@ -1234,20 +1232,21 @@ export class World extends Phaser.Scene {
       const mid = x + e.w / 2;
       fx.lineStyle(3, mark, 0.9).strokeEllipse(mid, e.y + e.h + 3, e.w + 16, 16);
       badge(mid, Math.max(18, e.y - 20));
-      // Coming in at the right edge, a ground monster can be behind the jump button on a phone: a
-      // second badge high above it, with a line down to it, shows it early.
-      if (buttonRight && mid > this.view.width * 0.78 && e.y > 300) {
-        fx.lineStyle(2, mark, 0.7).lineBetween(mid, 186, mid, Math.max(200, e.y - 34));
-        badge(mid, 172);
-      }
     }
-    // The next monster, hazard or gap still past the right edge (about a second away) is announced
-    // at the edge, at its height, with the same 「!」 badge and an arrow pointing in from the right.
+    // The next monster, hazard, gap or low ceiling still past the right edge (about a second away)
+    // is announced at the edge, at its height, with the same 「!」 badge and an arrow pointing in
+    // from the right; a ceiling to duck under also has a 「▼」 under the badge. (Monsters at the
+    // bottom right used to get a second badge high above them, for the big jump button; on phones
+    // that button now sits under the running line, and this warning comes earlier.)
     const edge = this.view.width,
       reach = edge + 340,
-      ahead: {x: number; y: number}[] = [
+      ahead: {x: number; y: number; duck?: boolean}[] = [
         ...r.enemyStates.filter(e => !e.defeated && !e.repelled).map(e => ({x: e.x - cam, y: e.y + e.h / 2})),
-        ...r.course.obstacles.filter(o => o.role === 'hazard').map(o => ({x: o.x - cam, y: o.y + o.h / 2})),
+        ...r.course.obstacles
+          .filter(o => o.role === 'hazard' || isCeiling(o.kind))
+          .map(o =>
+            isCeiling(o.kind) ? {x: o.x - cam, y: o.y + o.h - 10, duck: true} : {x: o.x - cam, y: o.y + o.h / 2},
+          ),
         ...r.course.gaps.map(g => ({x: g.x - cam, y: C.ground - 14})),
       ].filter(a => a.x > edge && a.x < reach);
     const next = ahead.sort((a, b) => a.x - b.x)[0];
@@ -1257,6 +1256,7 @@ export class World extends Phaser.Scene {
         a = 0.55 + 0.45 * (1 - (next.x - edge) / (reach - edge));
       fx.fillStyle(mark, a).fillTriangle(x - 26, y, x - 15, y - 8, x - 15, y + 8);
       badge(x, y);
+      if (next.duck) fx.fillStyle(mark, 1).fillTriangle(x - 7, y + 15, x + 7, y + 15, x, y + 25);
     }
   }
   // The camera holds still (only a short shake on a hit, none with reduced motion). It used to zoom

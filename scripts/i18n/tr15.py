@@ -1,0 +1,22 @@
+# Offline at a glance: download every island at once, the home screen's 「without Wi-Fi」 line,
+# islands not on the device, slow page loads and the touch layout's ground-line note.
+T15 = {
+'모든 섬이 이미 기기에 있어요.': ("Every island is already on this device.", "Tất cả các đảo đã có trên thiết bị.", "所有岛屿都已经在这台设备上了。", "Все острова уже на этом устройстве."),
+'연결이 끊겨 멈췄어요. 와이파이에 다시 연결한 뒤 이어서 받아 주세요.': ("The connection dropped, so it stopped. Reconnect to Wi-Fi and continue the download.", "Mất kết nối nên đã dừng. Hãy kết nối lại Wi-Fi rồi tải tiếp.", "连接中断，已暂停。请重新连接 Wi-Fi 后继续下载。", "Связь пропала, загрузка остановлена. Подключись к Wi-Fi и продолжи."),
+'섬 다운로드를 끝내지 못했어요. 다시 시도해 주세요.': ("The island download did not finish. Please try again.", "Chưa tải xong đảo. Hãy thử lại.", "岛屿没有下载完成。请再试一次。", "Остров не загрузился до конца. Попробуй ещё раз."),
+'모든 섬을 기기에 담았어요. 와이파이 없이도 시작할 수 있어요.': ("Every island is on this device. You can start without Wi-Fi.", "Đã lưu tất cả các đảo vào thiết bị. Có thể bắt đầu mà không cần Wi-Fi.", "所有岛屿都已存到设备上。没有 Wi-Fi 也能开始。", "Все острова сохранены на устройстве. Можно играть без Wi-Fi."),
+'아직 기기에 없어요 · 와이파이 필요': ("Not on this device yet · needs Wi-Fi", "Chưa có trên thiết bị · cần Wi-Fi", "还不在这台设备上 · 需要 Wi-Fi", "Ещё нет на устройстве · нужен Wi-Fi"),
+'화면을 불러오고 있어요…': ("Loading the page…", "Đang tải màn hình…", "正在加载页面…", "Загружаем страницу…"),
+'화면을 불러오지 못했어요. 연결을 확인하고 다시 눌러 주세요.': ("The page could not be loaded. Check the connection and press again.", "Không tải được màn hình. Hãy kiểm tra kết nối rồi bấm lại.", "页面无法加载。请检查连接后再按一次。", "Не удалось загрузить страницу. Проверь подключение и нажми ещё раз."),
+'모든 섬 한꺼번에': ("All islands at once", "Tất cả các đảo một lần", "一次下载所有岛屿", "Все острова сразу"),
+'{x}/{x} 섬이 기기에 있어요.': ("{x}/{x} islands are on this device.", "{x}/{x} đảo đã có trên thiết bị.", "设备上已有 {x}/{x} 座岛。", "На устройстве {x}/{x} островов."),
+'수업 전에 기기마다 한 번 눌러 두면 와이파이 없이도 모든 섬을 달릴 수 있어요.': ("Press it once on each device before class, and every island can be played without Wi-Fi.", "Bấm một lần trên mỗi thiết bị trước giờ học để chạy mọi đảo mà không cần Wi-Fi.", "上课前在每台设备上按一次，没有 Wi-Fi 也能跑所有岛屿。", "Нажми один раз на каждом устройстве перед уроком — и все острова будут работать без Wi-Fi."),
+'모두 받는 중 {x}/{x} · {x}%': ("Downloading all {x}/{x} · {x}%", "Đang tải tất cả {x}/{x} · {x}%", "正在全部下载 {x}/{x} · {x}%", "Загружаем все {x}/{x} · {x}%"),
+'✓ 모두 받았어요': ("✓ All downloaded", "✓ Đã tải tất cả", "✓ 已全部下载", "✓ Всё загружено"),
+'남은 섬 모두 받기': ("Download the remaining islands", "Tải các đảo còn lại", "下载剩下的所有岛屿", "Загрузить остальные острова"),
+'✓ 와이파이 없이도 OK': ("✓ Works without Wi-Fi", "✓ Chơi được không cần Wi-Fi", "✓ 没有 Wi-Fi 也能玩", "✓ Работает без Wi-Fi"),
+'와이파이 없이: 섬 {x}/{x}': ("Without Wi-Fi: {x}/{x} islands", "Không cần Wi-Fi: {x}/{x} đảo", "无 Wi-Fi 可玩：{x}/{x} 座岛", "Без Wi-Fi: {x}/{x} островов"),
+'와이파이 없이 하려면 섬 받기': ("Download islands to play without Wi-Fi", "Tải đảo để chơi không cần Wi-Fi", "下载岛屿后即可离线玩", "Загрузи острова, чтобы играть без Wi-Fi"),
+'이 섬은 아직 기기에 없어요. 와이파이에 연결한 뒤 설정 → 섬 다운로드·업데이트에서 받아 두면 다음부터는 와이파이 없이 달릴 수 있어요.': ("This island is not on this device yet. Connect to Wi-Fi and download it in Settings → Island downloads & updates; after that it runs without Wi-Fi.", "Đảo này chưa có trên thiết bị. Hãy kết nối Wi-Fi rồi tải trong Cài đặt → Tải về & cập nhật đảo; từ lần sau có thể chạy không cần Wi-Fi.", "这座岛还不在设备上。连接 Wi-Fi 后在 设置 → 岛屿下载与更新 中下载，之后没有 Wi-Fi 也能跑。", "Этого острова ещё нет на устройстве. Подключись к Wi-Fi и загрузи его в Настройки → Загрузка и обновление островов; потом он будет работать без Wi-Fi."),
+'점프 버튼이 땅선 위로 올라와 다가오는 장애물을 가릴 수 있어요. 「아래에서 올리기」나 「버튼 크기」를 줄여 보세요.': ("The jump button rises above the running line and can hide obstacles coming in. Lower 「Raise from the bottom」 or 「Button size」.", "Nút nhảy cao hơn đường chạy và có thể che chướng ngại vật đang tới. Hãy giảm 「Đẩy lên từ dưới」 hoặc 「Kích thước nút」.", "跳跃按钮高过了跑道线，可能挡住迎面而来的障碍物。请调小「离底部的高度」或「按钮大小」。", "Кнопка прыжка поднимается выше линии бега и может закрывать приближающиеся препятствия. Уменьши «Поднять от нижнего края» или «Размер кнопок»."),
+}
