@@ -166,8 +166,37 @@ export class Offline {
       await this.refresh();
     }
   }
+  // Every island not yet on the device, one after another (a classroom set-up is one press per
+  // device). It stops at the first failure and says which island; what is done stays done.
+  all: {done: number; total: number} | null = null;
+  async downloadAll(stages: readonly StageId[]) {
+    if (this.downloading || this.all || !this.registration?.active) return;
+    const todo = stages.filter(id => !this.ready[id]);
+    if (!todo.length) {
+      this.message = '모든 섬이 이미 기기에 있어요.';
+      this.changed();
+      return;
+    }
+    this.all = {done: 0, total: todo.length};
+    let stopped = '';
+    for (const id of todo) {
+      if (!navigator.onLine) {
+        stopped = '연결이 끊겨 멈췄어요. 와이파이에 다시 연결한 뒤 이어서 받아 주세요.';
+        break;
+      }
+      await this.download(id);
+      if (!this.ready[id]) {
+        stopped = this.message || '섬 다운로드를 끝내지 못했어요. 다시 시도해 주세요.';
+        break;
+      }
+      this.all.done++;
+    }
+    this.all = null;
+    this.message = stopped || '모든 섬을 기기에 담았어요. 와이파이 없이도 시작할 수 있어요.';
+    this.changed();
+  }
   async update() {
-    if (this.busy() || this.downloading) {
+    if (this.busy() || this.downloading || this.all) {
       this.message = '항해와 다운로드를 끝낸 뒤 업데이트할 수 있어요.';
       this.changed();
       return;

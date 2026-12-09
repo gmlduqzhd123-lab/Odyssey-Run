@@ -1405,4 +1405,28 @@ export const EN_5: Record<string, string> = {
   '이 섬의 내 고스트는 예전 코스 기록이에요. 지금 코스에서 한 판 달리면 새 기록으로 바뀌어요.':
     "Your ghost on this island is from the old course. Run once on today's course and it becomes your new record.",
   '모으기 시작한 날': 'Counting since',
+  '모든 섬이 이미 기기에 있어요.': 'Every island is already on this device.',
+  '연결이 끊겨 멈췄어요. 와이파이에 다시 연결한 뒤 이어서 받아 주세요.':
+    'The connection dropped, so it stopped. Reconnect to Wi-Fi and continue the download.',
+  '섬 다운로드를 끝내지 못했어요. 다시 시도해 주세요.': 'The island download did not finish. Please try again.',
+  '모든 섬을 기기에 담았어요. 와이파이 없이도 시작할 수 있어요.':
+    'Every island is on this device. You can start without Wi-Fi.',
+  '아직 기기에 없어요 · 와이파이 필요': 'Not on this device yet · needs Wi-Fi',
+  '화면을 불러오고 있어요…': 'Loading the page…',
+  '화면을 불러오지 못했어요. 연결을 확인하고 다시 눌러 주세요.':
+    'The page could not be loaded. Check the connection and press again.',
+  '모든 섬 한꺼번에': 'All islands at once',
+  '{x}/{x} 섬이 기기에 있어요.': '{x}/{x} islands are on this device.',
+  '수업 전에 기기마다 한 번 눌러 두면 와이파이 없이도 모든 섬을 달릴 수 있어요.':
+    'Press it once on each device before class, and every island can be played without Wi-Fi.',
+  '모두 받는 중 {x}/{x} · {x}%': 'Downloading all {x}/{x} · {x}%',
+  '✓ 모두 받았어요': '✓ All downloaded',
+  '남은 섬 모두 받기': 'Download the remaining islands',
+  '✓ 와이파이 없이도 OK': '✓ Works without Wi-Fi',
+  '와이파이 없이: 섬 {x}/{x}': 'Without Wi-Fi: {x}/{x} islands',
+  '와이파이 없이 하려면 섬 받기': 'Download islands to play without Wi-Fi',
+  '이 섬은 아직 기기에 없어요. 와이파이에 연결한 뒤 설정 → 섬 다운로드·업데이트에서 받아 두면 다음부터는 와이파이 없이 달릴 수 있어요.':
+    'This island is not on this device yet. Connect to Wi-Fi and download it in Settings → Island downloads & updates; after that it runs without Wi-Fi.',
+  '점프 버튼이 땅선 위로 올라와 다가오는 장애물을 가릴 수 있어요. 「아래에서 올리기」나 「버튼 크기」를 줄여 보세요.':
+    'The jump button rises above the running line and can hide obstacles coming in. Lower 「Raise from the bottom」 or 「Button size」.',
 };

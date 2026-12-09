@@ -42,15 +42,22 @@ try {
   await p.locator('[data-setting="sfx"]').uncheck();
   await tap('[data-action="offline"]');
   await expect(p.locator('.offline-page')).toContainText('다운로드 준비됨', {timeout: 60000});
-  for (const id of STAGES) {
-    await tap(`[data-action="download-stage:${id}"]`);
-    await expect(p.locator('.offline-page .daily-card [role="status"]')).toContainText('다운로드를 완료', {
-      timeout: 120000,
-    });
+  // One island on its own, then 「남은 섬 모두 받기」 for the rest in one press.
+  await tap('[data-action="download-stage:beach"]');
+  await expect(p.locator('.offline-page .daily-card [role="status"]')).toContainText('다운로드를 완료', {
+    timeout: 120000,
+  });
+  await expect(p.locator('.offline-all')).toContainText(`1/${STAGES.length}`);
+  await tap('[data-action="download-all"]');
+  await expect(p.locator('.offline-page .daily-card [role="status"]')).toContainText('모든 섬을 기기에 담았어요', {
+    timeout: 600000,
+  });
+  for (const id of STAGES)
     await expect(
       p.locator('.trial-card').filter({has: p.locator(`[data-action="download-stage:${id}"]`)}),
     ).toContainText('오프라인 이용 가능');
-  }
+  await expect(p.locator('[data-action="download-all"]')).toBeDisabled();
+  results.push({downloadAll: true});
   await p.screenshot({path: `artifacts/${prefix}-downloaded.png`});
   const cachedBefore = await p.evaluate(async () => ({names: await caches.keys(), save: Object.entries(localStorage)}));
   expect(cachedBefore.names.some(n => n.startsWith('odyssey-run-v:'))).toBe(true);
@@ -64,6 +71,22 @@ try {
   });
   await tap('[data-action="offline-refresh"]');
   await expect(p.locator('.trial-card').first()).toContainText('아직 다운로드 전');
+  // Without a connection the home screen counts the islands on the device, the island map marks
+  // the one that is missing, and preparing it says how to get it.
+  await c.setOffline(true);
+  await tap('[data-action="settings"]');
+  await tap('[data-action="home"]');
+  await expect(p.locator('.offline-chip')).toContainText(`와이파이 없이: 섬 ${STAGES.length - 1}/${STAGES.length}`);
+  await tap('[data-action="islands"]');
+  await expect(p.locator('.offline-mark[data-stage="beach"]')).toBeVisible();
+  await expect(p.locator('.offline-mark[data-stage="cave"]')).toBeHidden();
+  await c.setOffline(false);
+  await expect(p.locator('.offline-mark[data-stage="beach"]')).toBeHidden();
+  results.push({offlineMarks: true});
+  await tap('[data-action="home"]');
+  await tap('[data-action="settings"]');
+  await tap('[data-action="offline"]');
+  await expect(p.locator('.offline-page')).toContainText('다운로드 준비됨', {timeout: 60000});
   await tap('[data-action="download-stage:beach"]');
   await expect(p.locator('.offline-page .daily-card [role="status"]')).toContainText('다운로드를 완료', {
     timeout: 120000,
@@ -77,6 +100,7 @@ try {
   await expect(p.locator('.trial-card').first()).toContainText('오프라인 이용 가능');
   await tap('[data-action="settings"]');
   await tap('[data-action="home"]');
+  await expect(p.locator('.offline-chip')).toContainText('와이파이 없이도 OK');
   await p.clock.install();
   await p.clock.pauseAt((await p.evaluate(() => Date.now())) + 1000);
   const countdown = async () => {

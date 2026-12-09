@@ -59,8 +59,11 @@ jobs:
         include:
           - suite: structures
             run: QA_URL="http://localhost:4176$PAGES_BASE" npm run test:structures
-          - suite: release
-            run: QA_URL="http://localhost:4176$PAGES_BASE" npm run test:release
+          # The longest check, in two halves (scripts/release-qa.ts QA_PART) so it ends with the rest.
+          - suite: release-1
+            run: QA_URL="http://localhost:4176$PAGES_BASE" QA_PART=1 npm run test:release
+          - suite: release-2
+            run: QA_URL="http://localhost:4176$PAGES_BASE" QA_PART=2 npm run test:release
           - suite: offline
             run: QA_URL="http://localhost:4176$PAGES_BASE" npm run test:offline
           - suite: i18n

@@ -1389,4 +1389,28 @@ export const VI_5: Record<string, string> = {
   '이 섬의 내 고스트는 예전 코스 기록이에요. 지금 코스에서 한 판 달리면 새 기록으로 바뀌어요.':
     'Bóng ma của bạn ở đảo này là kỷ lục đường cũ. Chạy một lượt trên đường hiện tại để thay bằng kỷ lục mới.',
   '모으기 시작한 날': 'Bắt đầu thu thập',
+  '모든 섬이 이미 기기에 있어요.': 'Tất cả các đảo đã có trên thiết bị.',
+  '연결이 끊겨 멈췄어요. 와이파이에 다시 연결한 뒤 이어서 받아 주세요.':
+    'Mất kết nối nên đã dừng. Hãy kết nối lại Wi-Fi rồi tải tiếp.',
+  '섬 다운로드를 끝내지 못했어요. 다시 시도해 주세요.': 'Chưa tải xong đảo. Hãy thử lại.',
+  '모든 섬을 기기에 담았어요. 와이파이 없이도 시작할 수 있어요.':
+    'Đã lưu tất cả các đảo vào thiết bị. Có thể bắt đầu mà không cần Wi-Fi.',
+  '아직 기기에 없어요 · 와이파이 필요': 'Chưa có trên thiết bị · cần Wi-Fi',
+  '화면을 불러오고 있어요…': 'Đang tải màn hình…',
+  '화면을 불러오지 못했어요. 연결을 확인하고 다시 눌러 주세요.':
+    'Không tải được màn hình. Hãy kiểm tra kết nối rồi bấm lại.',
+  '모든 섬 한꺼번에': 'Tất cả các đảo một lần',
+  '{x}/{x} 섬이 기기에 있어요.': '{x}/{x} đảo đã có trên thiết bị.',
+  '수업 전에 기기마다 한 번 눌러 두면 와이파이 없이도 모든 섬을 달릴 수 있어요.':
+    'Bấm một lần trên mỗi thiết bị trước giờ học để chạy mọi đảo mà không cần Wi-Fi.',
+  '모두 받는 중 {x}/{x} · {x}%': 'Đang tải tất cả {x}/{x} · {x}%',
+  '✓ 모두 받았어요': '✓ Đã tải tất cả',
+  '남은 섬 모두 받기': 'Tải các đảo còn lại',
+  '✓ 와이파이 없이도 OK': '✓ Chơi được không cần Wi-Fi',
+  '와이파이 없이: 섬 {x}/{x}': 'Không cần Wi-Fi: {x}/{x} đảo',
+  '와이파이 없이 하려면 섬 받기': 'Tải đảo để chơi không cần Wi-Fi',
+  '이 섬은 아직 기기에 없어요. 와이파이에 연결한 뒤 설정 → 섬 다운로드·업데이트에서 받아 두면 다음부터는 와이파이 없이 달릴 수 있어요.':
+    'Đảo này chưa có trên thiết bị. Hãy kết nối Wi-Fi rồi tải trong Cài đặt → Tải về & cập nhật đảo; từ lần sau có thể chạy không cần Wi-Fi.',
+  '점프 버튼이 땅선 위로 올라와 다가오는 장애물을 가릴 수 있어요. 「아래에서 올리기」나 「버튼 크기」를 줄여 보세요.':
+    'Nút nhảy cao hơn đường chạy và có thể che chướng ngại vật đang tới. Hãy giảm 「Đẩy lên từ dưới」 hoặc 「Kích thước nút」.',
 };

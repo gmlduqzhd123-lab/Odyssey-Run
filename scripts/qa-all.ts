@@ -7,7 +7,7 @@ import {SUITES, type Suite} from './qa-suites';
 //   npm run qa                         build, then every suite (scripts/qa-suites.ts)
 //   npm run qa -- --no-build           use the dist/ already built
 //   npm run qa -- --jobs 2             two suites at a time (about half the time on 4+ cores)
-//   npm run qa -- release simple       only the suites named
+//   npm run qa -- release-1 simple     only the suites named
 // Each suite's output goes to artifacts/qa-<name>.log; the summary is printed at the end and the
 // exit code is 1 when any suite failed. The server is restarted if it stops answering.
 const PORT = Number(process.env.QA_PORT || 4176),

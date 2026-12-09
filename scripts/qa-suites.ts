@@ -10,7 +10,8 @@ export interface Suite {
 export const SUITES: Suite[] = [
   {name: 'budget', script: 'test:budget'},
   {name: 'structures', script: 'test:structures'},
-  {name: 'release', script: 'test:release'},
+  {name: 'release-1', script: 'test:release', env: {QA_PART: '1'}},
+  {name: 'release-2', script: 'test:release', env: {QA_PART: '2'}},
   {name: 'offline', script: 'test:offline'},
   {name: 'loading', script: 'test:loading'},
   // Starts its own static server (port 4181): after loading, never beside it.

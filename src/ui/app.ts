@@ -347,6 +347,7 @@ export class App {
     this.offline = new Offline(
       () => (!!this.run && !this.result) || this.screen === 'stage-loading',
       () => {
+        if (!this.destroyed && ['home', 'islands'].includes(this.screen)) this.offlineMarks();
         if (!this.destroyed && this.screen === 'offline') this.offlineChanged();
         else if (!this.destroyed && this.offline?.waiting && ['home', 'islands', 'result'].includes(this.screen))
           if (this.screen === 'home') this.home();
@@ -541,7 +542,7 @@ export class App {
     this.world.showHome();
     const done = returnedHome(this.store.data);
     this.set(
-      `<div class="home">${this.header('ODYSSEY RUN', 'home')}<div class="home-copy"><span class="eyebrow"><i></i> 작은 영웅의 긴 귀환</span><h1 tabindex="-1">오디세이 런<span>이타카로!</span></h1><p>별자리를 잇고, 숨은 이야기를 찾고,<br>우리만의 항구를 완성하러 떠나요.</p><div class="home-actions">${button('islands', '항해 시작 <span>↗</span>', 'primary large')}${this.simple() ? '' : button('codex', icon('map') + ' 지도 도감', 'secondary')}</div>${this.simple() ? '<p class="first-hint">처음이라면 「항해 시작」을 누르고 연습 항해부터 해 보세요.</p>' : ''}<div class="home-status"${this.simple() ? ' hidden' : ''}>${done ? '⚑ 귀환 완료 · ' : ''}도장 ${this.store.data.journal.stamps.length}/${stampIds.length} · 별자리 ${this.store.data.journal.constellations.length}/${constellationIds.length} · 이야기 ${this.store.data.journal.stories.length}/${storyIds.length}</div>${this.offline?.waiting ? `<div class="update-bar" role="status"><span>새 버전이 준비됐어요.</span>${button('update', '지금 업데이트', 'secondary')}</div>` : ''}</div><div class="hero-caption"><span>${this.hero().eyebrow}</span><b>${this.hero().title}</b><i>${this.hero().line}</i></div>${((more: string) => (this.simple() ? `<details class="home-bottom home-more"><summary>더 보기</summary>${more}</details>` : `<div class="home-bottom">${more}</div>`))(`${button('challenges', '⚔ 특별 항해', 'text-button')}${button('wardrobe', '♧ 영웅의 옷장', 'text-button')}${button('harbor', '⚓ 나의 항구', 'text-button')}${button('journal', '✧ 모험 수첩', 'text-button')}${button('feats', '🏅 업적', 'text-button')}${button('chronicle', '📜 연대기', 'text-button')}${this.simple() ? button('codex', '🗺 지도 도감', 'text-button') : ''}${button('settings', '⚙ 설정', 'text-button')}${button('quit', '게임 종료', 'text-button')}`)}</div>`,
+      `<div class="home">${this.header('ODYSSEY RUN', 'home')}<div class="home-copy"><span class="eyebrow"><i></i> 작은 영웅의 긴 귀환</span><h1 tabindex="-1">오디세이 런<span>이타카로!</span></h1><p>별자리를 잇고, 숨은 이야기를 찾고,<br>우리만의 항구를 완성하러 떠나요.</p><div class="home-actions">${button('islands', '항해 시작 <span>↗</span>', 'primary large')}${this.simple() ? '' : button('codex', icon('map') + ' 지도 도감', 'secondary')}</div>${this.simple() ? '<p class="first-hint">처음이라면 「항해 시작」을 누르고 연습 항해부터 해 보세요.</p>' : ''}<div class="home-status"${this.simple() ? ' hidden' : ''}>${done ? '⚑ 귀환 완료 · ' : ''}도장 ${this.store.data.journal.stamps.length}/${stampIds.length} · 별자리 ${this.store.data.journal.constellations.length}/${constellationIds.length} · 이야기 ${this.store.data.journal.stories.length}/${storyIds.length}</div>${this.offlineChip()}${this.offline?.waiting ? `<div class="update-bar" role="status"><span>새 버전이 준비됐어요.</span>${button('update', '지금 업데이트', 'secondary')}</div>` : ''}</div><div class="hero-caption"><span>${this.hero().eyebrow}</span><b>${this.hero().title}</b><i>${this.hero().line}</i></div>${((more: string) => (this.simple() ? `<details class="home-bottom home-more"><summary>더 보기</summary>${more}</details>` : `<div class="home-bottom">${more}</div>`))(`${button('challenges', '⚔ 특별 항해', 'text-button')}${button('wardrobe', '♧ 영웅의 옷장', 'text-button')}${button('harbor', '⚓ 나의 항구', 'text-button')}${button('journal', '✧ 모험 수첩', 'text-button')}${button('feats', '🏅 업적', 'text-button')}${button('chronicle', '📜 연대기', 'text-button')}${this.simple() ? button('codex', '🗺 지도 도감', 'text-button') : ''}${button('settings', '⚙ 설정', 'text-button')}${button('quit', '게임 종료', 'text-button')}`)}</div>`,
       'home',
     );
     this.placeHeroCaption();
@@ -573,7 +574,7 @@ export class App {
             earned = unlocked(save, id),
             lesson = earned && !this.lock.lessonOpen(id),
             open = earned && !lesson;
-          return `<button class="island-card ${open ? '' : 'locked'}" data-action="stage:${id}" ${open ? '' : lesson ? `disabled aria-label="${c.name}, 이번 수업에서는 닫혀 있어요"` : `disabled aria-label="${c.name}, ${COURSES[STAGES[i - 1]].name} 완주 후 해금"`}><div class="island-art ${id}" style="background-image:url('${asset(id + '-mid')}'),url('${asset(id + '-far')}'),url('${asset(id + '-sky')}')">${regionArt(STAGE_VIEW[id], 'stage-illustration')}<span class="card-number">0${i + 1}</span><span class="island-badge">${lesson ? '📚 수업 중 닫힘' : r.complete ? '⚑ 완주' : open ? '탐험 가능' : '🔒 잠긴 항로'}</span></div><div class="card-copy"><span class="eyebrow">${c.subtitle}</span><h2>${c.name}</h2>${open ? `<div class="record-line"><span class="rating">${'★'.repeat(r.bestRating)}<em>${'☆'.repeat(3 - r.bestRating)}</em></span><span>지도 ${r.maps.length}/3</span></div><div class="card-bottom"><span>전체 최고 <b>${r.bestScore.toLocaleString()}</b> · 코스 3개</span><span class="round-arrow">↗</span></div>` : lesson ? '<p class="unlock-hint">선생님이 이번 수업에서<br>고른 섬만 열려 있어요</p>' : `<p class="unlock-hint">${COURSES[STAGES[i - 1]].name}<br>완주 후 열려요</p>`}</div></button>`;
+          return `<button class="island-card ${open ? '' : 'locked'}" data-action="stage:${id}" ${open ? '' : lesson ? `disabled aria-label="${c.name}, 이번 수업에서는 닫혀 있어요"` : `disabled aria-label="${c.name}, ${COURSES[STAGES[i - 1]].name} 완주 후 해금"`}><div class="island-art ${id}" style="background-image:url('${asset(id + '-mid')}'),url('${asset(id + '-far')}'),url('${asset(id + '-sky')}')">${regionArt(STAGE_VIEW[id], 'stage-illustration')}<span class="card-number">0${i + 1}</span><span class="island-badge">${lesson ? '📚 수업 중 닫힘' : r.complete ? '⚑ 완주' : open ? '탐험 가능' : '🔒 잠긴 항로'}</span></div><div class="card-copy"><span class="eyebrow">${c.subtitle}</span><h2>${c.name}</h2><span class="offline-mark" data-stage="${id}"${this.missingOffline(id) ? '' : ' hidden'}>아직 기기에 없어요 · 와이파이 필요</span>${open ? `<div class="record-line"><span class="rating">${'★'.repeat(r.bestRating)}<em>${'☆'.repeat(3 - r.bestRating)}</em></span><span>지도 ${r.maps.length}/3</span></div><div class="card-bottom"><span>전체 최고 <b>${r.bestScore.toLocaleString()}</b> · 코스 3개</span><span class="round-arrow">↗</span></div>` : lesson ? '<p class="unlock-hint">선생님이 이번 수업에서<br>고른 섬만 열려 있어요</p>' : `<p class="unlock-hint">${COURSES[STAGES[i - 1]].name}<br>완주 후 열려요</p>`}</div></button>`;
         },
       ).join(
         '',
@@ -627,7 +628,7 @@ export class App {
     } catch {
       if (request === this.loadRequest && this.screen === 'stage-loading')
         this.set(
-          `<div class="veil"><section class="panel"><h1 tabindex="-1">섬을 준비하지 못했어요</h1><p>연결을 확인하고 다시 시도해 주세요.</p>${button('stage:' + id, '다시 준비', 'primary')}${button('islands', '섬 선택', 'secondary')}</section></div>`,
+          `<div class="veil"><section class="panel"><h1 tabindex="-1">섬을 준비하지 못했어요</h1><p>${this.missingOffline(id) ? '이 섬은 아직 기기에 없어요. 와이파이에 연결한 뒤 설정 → 섬 다운로드·업데이트에서 받아 두면 다음부터는 와이파이 없이 달릴 수 있어요.' : '연결을 확인하고 다시 시도해 주세요.'}</p>${button('stage:' + id, '다시 준비', 'primary')}${button('islands', '섬 선택', 'secondary')}</section></div>`,
           'stage-error',
         );
       return;
@@ -997,14 +998,31 @@ export class App {
     );
   }
   // Shows a page once its code has loaded, unless another screen was chosen meanwhile.
+  // A page whose code is fetched on first use. It opens when the code arrives unless the player has
+  // gone elsewhere (or asked for another such page) meanwhile; a re-render of the same screen, such
+  // as the home screen redrawn for a new version, no longer drops it. A slow fetch says so after a
+  // moment, and a failed one is tried once more before giving up.
+  laterRequest = 0;
   async later<T>(load: () => Promise<T>, show: (views: T) => void) {
-    const request = ++this.loadRequest;
+    const request = ++this.laterRequest,
+      from = this.screen,
+      waiting = '화면을 불러오고 있어요…',
+      current = () => request === this.laterRequest && this.screen === from && !this.destroyed;
+    const slow = setTimeout(() => current() && this.notice(waiting), 400);
+    const done = () => {
+      clearTimeout(slow);
+      if (document.querySelector('#notice')?.textContent === translate(waiting)) this.notice();
+    };
+    let views: T;
     try {
-      const views = await load();
-      if (request === this.loadRequest && !this.destroyed) show(views);
+      views = await load().catch(() => new Promise<void>(r => setTimeout(r, 800)).then(load));
     } catch {
-      this.notice('화면을 불러오지 못했어요. 연결을 확인하고 다시 눌러 주세요.');
+      done();
+      if (current()) this.notice('화면을 불러오지 못했어요. 연결을 확인하고 다시 눌러 주세요.');
+      return;
     }
+    done();
+    if (current()) show(views);
   }
   // Translation notes (see ui/translation-report): the mode, the banner and the settings section.
   noteMode = false;
@@ -1079,9 +1097,25 @@ export class App {
         )
         .join(
           '',
-        )}<label class="layout-range"><input type="checkbox" data-layout="swapped" ${t.swapped ? 'checked' : ''}> 점프와 숙이기 좌우 바꾸기</label><div class="layout-preview" aria-label="버튼 배치 미리보기"><span class="preview-slide">⇣ 숙이기</span><span class="preview-jump">↟ 점프</span></div><div class="button-row">${button('layout-reset', '기본 배치', 'secondary')}${button('layout-save', '저장하고 돌아가기', 'primary')}</div></section></div>`,
+        )}<label class="layout-range"><input type="checkbox" data-layout="swapped" ${t.swapped ? 'checked' : ''}> 점프와 숙이기 좌우 바꾸기</label><div class="layout-preview" aria-label="버튼 배치 미리보기"><span class="preview-slide">⇣ 숙이기</span><span class="preview-jump">↟ 점프</span></div><p class="layout-warning" role="status" hidden>점프 버튼이 땅선 위로 올라와 다가오는 장애물을 가릴 수 있어요. 「아래에서 올리기」나 「버튼 크기」를 줄여 보세요.</p><div class="button-row">${button('layout-reset', '기본 배치', 'secondary')}${button('layout-save', '저장하고 돌아가기', 'primary')}</div></section></div>`,
       'touch-layout',
     );
+    this.layoutWarning();
+  }
+  // Whether the jump button, as set, would rise over the running line on this screen (the ground is
+  // 100 of the 540 view above the bottom; see style.css for the low buttons of short landscape
+  // phones). A little overlap is normal on 4:3 tablets, so only more than 24px is pointed out.
+  layoutWarning() {
+    const note = this.ui.querySelector<HTMLElement>('.layout-warning');
+    if (!note) return;
+    const t = this.store.data.preferences.touch,
+      w = window.innerWidth,
+      h = window.innerHeight,
+      short = w > h && h <= 420,
+      band = 100 * Math.min(w / 960, h / 540),
+      jump = short ? Math.min(Math.max(46, h * 0.185 - 10), t.size) : Math.min(t.size * 1.45, h * 0.32),
+      top = h - (short ? 6 : 12) - t.bottom - jump;
+    note.hidden = w <= h || top >= h - band - 24;
   }
   layoutInput(e: Event) {
     const input = e.target as HTMLInputElement,
@@ -1096,6 +1130,7 @@ export class App {
       if (out) out.textContent = input.value + (key === 'opacity' ? '' : key === 'inset' ? '%' : 'px');
     }
     this.applyLayout();
+    this.layoutWarning();
   }
   closeLayout() {
     if (this.controlsReturn && this.run) {
@@ -1105,7 +1140,16 @@ export class App {
   }
   offlineKey() {
     const o = this.offline;
-    return JSON.stringify([o.available, o.downloading, o.ready, o.bytes, o.waiting, o.message, navigator.onLine]);
+    return JSON.stringify([
+      o.available,
+      o.downloading,
+      o.ready,
+      o.bytes,
+      o.waiting,
+      o.message,
+      navigator.onLine,
+      o.all?.done ?? -1,
+    ]);
   }
   lastOffline = '';
   // Progress ticks only rewrite the busy button; other changes re-render but keep keyboard focus.
@@ -1115,6 +1159,8 @@ export class App {
     if (key === this.lastOffline && o.downloading) {
       const b = this.ui.querySelector(`[data-action="download-stage:${o.downloading}"]`);
       if (b) b.textContent = translate(`다운로드 중 ${Math.floor(o.progress * 100)}%`);
+      const all = this.ui.querySelector('[data-action="download-all"]');
+      if (all && o.all) all.textContent = translate(this.allLabel());
       return;
     }
     const focused = (document.activeElement as HTMLElement | null)?.dataset?.action;
@@ -1128,9 +1174,52 @@ export class App {
     this.lastOffline = this.offlineKey();
     const o = this.offline;
     this.set(
-      `<div class="page offline-page">${this.header('오프라인과 업데이트', 'settings')}<div class="page-heading"><h1 tabindex="-1">섬을 기기에 담아요</h1><p>${navigator.onLine ? '온라인 연결 상태' : '오프라인 상태'} · ${o.available ? '다운로드 준비됨' : '오프라인 기능 준비 중'}</p><p>이미 내려받은 파일을 검사해 완료 여부를 표시해요. 브라우저가 저장 공간을 비우면 다시 내려받아야 해요.</p></div><div class="trial-grid stages">${STAGES.map(id => `<section class="trial-card"><h2>${COURSES[id].name}</h2><p>${o.ready[id] ? '✓ 오프라인 이용 가능' : '아직 다운로드 전'}</p><small>공통 파일 재사용 · 음악 포함 · ${o.bytes[id] === undefined ? '크기 확인 중' : '약 ' + Math.ceil(o.bytes[id]! / 1048576) + 'MB'}</small>${button('download-stage:' + id, o.downloading === id ? `다운로드 중 ${Math.floor(o.progress * 100)}%` : o.ready[id] ? '파일 다시 확인·받기' : '섬 다운로드', 'primary', !o.available || o.downloading || !navigator.onLine ? 'disabled' : '')}</section>`).join('')}</div><section class="daily-card"><h2>새 버전</h2><p>${o.waiting ? '새 버전이 준비됐어요. 적용하면 화면을 다시 열어요.' : '현재 버전으로 플레이 중이에요.'}</p><p class="muted" translate="no">${o.version ? 'build ' + esc(o.version) : ''}</p>${button('update', o.waiting ? '업데이트 적용' : '새 버전 확인', 'secondary', o.downloading ? 'disabled' : '')}${button('offline-refresh', '파일 상태 다시 확인', 'secondary')}<p role="status">${o.message}</p><small>기록은 유지해요. 다른 탭의 항해가 끝나야 업데이트할 수 있어요.</small></section></div>`,
+      `<div class="page offline-page">${this.header('오프라인과 업데이트', 'settings')}<div class="page-heading"><h1 tabindex="-1">섬을 기기에 담아요</h1><p>${navigator.onLine ? '온라인 연결 상태' : '오프라인 상태'} · ${o.available ? '다운로드 준비됨' : '오프라인 기능 준비 중'}</p><p>이미 내려받은 파일을 검사해 완료 여부를 표시해요. 브라우저가 저장 공간을 비우면 다시 내려받아야 해요.</p></div><section class="daily-card offline-all"><h2>모든 섬 한꺼번에</h2><p>${this.readyCount()}/${STAGES.length} 섬이 기기에 있어요.</p>${button('download-all', this.allLabel(), 'primary', !o.available || !!o.downloading || !!o.all || !navigator.onLine || this.readyCount() === STAGES.length ? 'disabled' : '')}<small>수업 전에 기기마다 한 번 눌러 두면 와이파이 없이도 모든 섬을 달릴 수 있어요.</small></section><div class="trial-grid stages">${STAGES.map(id => `<section class="trial-card"><h2>${COURSES[id].name}</h2><p>${o.ready[id] ? '✓ 오프라인 이용 가능' : '아직 다운로드 전'}</p><small>공통 파일 재사용 · 음악 포함 · ${o.bytes[id] === undefined ? '크기 확인 중' : '약 ' + Math.ceil(o.bytes[id]! / 1048576) + 'MB'}</small>${button('download-stage:' + id, o.downloading === id ? `다운로드 중 ${Math.floor(o.progress * 100)}%` : o.ready[id] ? '파일 다시 확인·받기' : '섬 다운로드', 'primary', !o.available || o.downloading || !navigator.onLine ? 'disabled' : '')}</section>`).join('')}</div><section class="daily-card offline-update"><h2>새 버전</h2><p>${o.waiting ? '새 버전이 준비됐어요. 적용하면 화면을 다시 열어요.' : '현재 버전으로 플레이 중이에요.'}</p><p class="muted" translate="no">${o.version ? 'build ' + esc(o.version) : ''}</p>${button('update', o.waiting ? '업데이트 적용' : '새 버전 확인', 'secondary', o.downloading ? 'disabled' : '')}${button('offline-refresh', '파일 상태 다시 확인', 'secondary')}<p role="status">${o.message}</p><small>기록은 유지해요. 다른 탭의 항해가 끝나야 업데이트할 수 있어요.</small></section></div>`,
       'offline',
     );
+  }
+  readyCount() {
+    return STAGES.filter(id => this.offline.ready[id]).length;
+  }
+  allLabel() {
+    const o = this.offline;
+    return o.all
+      ? `모두 받는 중 ${Math.min(o.all.done + 1, o.all.total)}/${o.all.total} · ${Math.floor(o.progress * 100)}%`
+      : this.readyCount() === STAGES.length
+        ? '✓ 모두 받았어요'
+        : '남은 섬 모두 받기';
+  }
+  // The home screen's small 「without Wi-Fi」 line and the island map's 「not on this device」 marks,
+  // updated in place when the download state or the connection changes (no re-render).
+  offlineLine() {
+    const o = this.offline;
+    if (!o?.available) return '';
+    const n = this.readyCount();
+    if (this.simple() && n < STAGES.length) return '';
+    return n === STAGES.length
+      ? '✓ 와이파이 없이도 OK'
+      : n
+        ? `와이파이 없이: 섬 ${n}/${STAGES.length}`
+        : '와이파이 없이 하려면 섬 받기';
+  }
+  offlineChip() {
+    const line = this.offlineLine();
+    return button('offline', line, 'text-button offline-chip', line ? '' : 'hidden');
+  }
+  missingOffline(id: StageId) {
+    const o = this.offline;
+    return !!o?.available && !navigator.onLine && !o.ready[id];
+  }
+  offlineMarks() {
+    const line = this.ui.querySelector<HTMLElement>('.offline-chip');
+    if (line) {
+      const text = translate(this.offlineLine());
+      if (line.textContent !== text) line.textContent = text;
+      line.hidden = !text;
+    }
+    this.ui.querySelectorAll<HTMLElement>('.offline-mark').forEach(m => {
+      m.hidden = !this.missingOffline(m.dataset.stage as StageId);
+    });
   }
   download(data: string | Blob, filename: string, type?: string) {
     downloadFile(data, filename, type);
@@ -1321,6 +1410,7 @@ export class App {
       void this.offline.refresh();
     },
     'offline-refresh': () => void this.offline.refresh(),
+    'download-all': () => void this.offline.downloadAll(STAGES),
     update: () => void this.offline.update(),
     wardrobe: () => this.wardrobe(),
     quiz: () => this.quiz(),

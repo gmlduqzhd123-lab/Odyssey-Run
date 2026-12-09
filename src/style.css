@@ -4769,3 +4769,52 @@ body {
     justify-content: flex-start;
   }
 }
+
+/* ---- Offline at a glance (2026-12-09) ---- */
+/* The home screen's 「without Wi-Fi」 line: small, under the progress line; opens the download page. */
+.home .offline-chip {
+  display: block;
+  margin-top: 6px;
+  padding: 2px 0;
+  min-height: 0;
+  font-size: clamp(10px, 1.05cqw, 14px);
+  color: #5e7a6c;
+  text-align: left;
+  pointer-events: auto;
+}
+.home .offline-chip[hidden] {
+  display: none;
+}
+/* An island that is not on this device while there is no connection. */
+.island-card .offline-mark {
+  display: inline-block;
+  margin: 2px 0 4px;
+  padding: 1px 6px;
+  border-radius: 4px;
+  background: #eef3f4;
+  color: #44606a;
+  font-size: 11px;
+}
+.island-card .offline-mark[hidden] {
+  display: none;
+}
+.offline-all {
+  margin: 0 5.2% 18px;
+}
+.offline-all small {
+  display: block;
+  margin-top: 8px;
+}
+/* The touch layout editor's note when the jump button would rise over the running line. */
+.layout-warning {
+  margin: 8px 0 0;
+  padding: 6px 10px;
+  border-radius: 6px;
+  background: #fff1d6;
+  color: #6a4a12;
+  font-size: 13px;
+  text-align: left;
+}
+.layout-warning[hidden] {
+  display: none;
+}
