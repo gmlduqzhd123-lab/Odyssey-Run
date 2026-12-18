@@ -5,6 +5,7 @@ import {
   PROFILES_KEY,
   MAIN_PROFILE,
   profileKey,
+  makerKey,
   readBook,
   cleanName,
   MAX_PROFILES,
@@ -75,8 +76,14 @@ test('profiles keep separate saves, rank on-device totals and protect the active
   assert.throws(() => p.remove(id), /지울 수 없어요/);
   assert.throws(() => p.remove(MAIN_PROFILE));
   p.use(MAIN_PROFILE);
+  // Course drafts are per sailor; the first sailor keeps the original shared key.
+  assert.equal(makerKey(MAIN_PROFILE), SAVE_KEY + ':maker');
+  assert.notEqual(makerKey(id), makerKey(MAIN_PROFILE));
+  assert.ok(!makerKey(id).startsWith(SAVE_KEY + ':p:'), 'not listed as a save');
+  m.setItem(makerKey(id), '{"title":"x"}');
   p.remove(id);
   assert.equal(m.getItem(profileKey(id)), null);
+  assert.equal(m.getItem(makerKey(id)), null, 'draft goes with the sailor');
   assert.deepEqual(
     new Profiles(m).book.list.map(x => x.id),
     [MAIN_PROFILE],

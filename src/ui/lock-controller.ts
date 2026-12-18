@@ -3,6 +3,7 @@ import {
   LOCK_KEY,
   UNLOCK_MS,
   checkPin,
+  classRecords,
   guarded,
   lessonOpen,
   makeLock,
@@ -52,7 +53,7 @@ export class TeacherLock {
     ui.querySelector('.pin-veil')?.remove();
     const veil = document.createElement('div');
     veil.className = 'veil pin-veil';
-    veil.innerHTML = `<section class="panel" role="dialog" aria-modal="true" aria-labelledby="pin-title"><span class="eyebrow">FOR TEACHERS</span><h2 id="pin-title">선생님 비밀번호</h2><p>기록을 지우거나 바꾸는 일이라 선생님 확인이 필요해요.</p><label>비밀번호 <input id="teacher-pin" type="password" inputmode="numeric" maxlength="8" autocomplete="off"></label><p role="status" id="pin-message"></p><div class="button-row">${button('pin-check', '확인', 'primary')}${button('pin-cancel', '취소', 'secondary')}</div></section>`;
+    veil.innerHTML = `<section class="panel" role="dialog" aria-modal="true" aria-labelledby="pin-title"><span class="eyebrow">FOR TEACHERS</span><h2 id="pin-title">선생님 비밀번호</h2><p>${classRecords(action) ? '반 학생 모두의 기록을 보는 일이라 선생님 확인이 필요해요.' : '기록을 지우거나 바꾸는 일이라 선생님 확인이 필요해요.'}</p><label>비밀번호 <input id="teacher-pin" type="password" inputmode="numeric" maxlength="8" autocomplete="off"></label><p role="status" id="pin-message"></p><div class="button-row">${button('pin-check', '확인', 'primary')}${button('pin-cancel', '취소', 'secondary')}</div></section>`;
     ui.append(veil);
     const input = veil.querySelector<HTMLInputElement>('#teacher-pin')!;
     input.addEventListener('keydown', e => {

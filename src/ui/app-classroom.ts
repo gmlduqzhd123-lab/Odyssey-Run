@@ -4,10 +4,8 @@ import {Contests} from '../storage/contests';
 import {Gallery} from '../storage/gallery';
 import {backupAge, iosBrowserTab, markBackup, requestProtection} from '../storage/durability';
 import {freeRemixGhosts, storageUse, STORAGE_LIMIT} from '../storage/durability';
-import {classBackup, readClassBackup, restoreClass, CLASS_BACKUP_LIMIT} from '../storage/backup';
 import {Profiles, profileKey, MAX_PROFILES, MAIN_PROFILE} from '../storage/profiles';
 import {SaveStore, validateSave} from '../storage/save';
-import {deleteSailorMarkup, profilesMarkup} from './profiles-view';
 import {readJsonFile} from '../storage/json-file';
 import {FLEET_KEY, TEAMS_KEY, TEAMS, readTeams} from '../storage/class-device';
 import {weekKey} from '../storage/feats';
@@ -30,7 +28,7 @@ export const classroomMethods = {
     const board = this.profiles.board(),
       active = this.profiles.active.id;
     this.set(
-      profilesMarkup(
+      cv().profilesMarkup(
         this.header('항해사'),
         board,
         active,
@@ -181,6 +179,8 @@ export const classroomMethods = {
     this.selected = this.store.data.lastStage;
     this.selectedVariant = 'classic';
     this.question = null;
+    // The course draft belongs to the sailor (see makerKey).
+    this.draft = null;
     this.resizeDisplay();
     this.sound.changed();
     this.profilesPage(message);
@@ -209,8 +209,10 @@ export const classroomMethods = {
       } else if (kind === 'delete') {
         const p = this.profiles.book.list.find(p => p.id === id);
         if (!p || id === MAIN_PROFILE || id === this.profiles.active.id) return;
+        // The sailors page's code comes with the class views (see profilesPage).
+        if (!classModule) return void this.later(classView, () => this.profileAction(kind, id));
         this.pendingDelete = id;
-        this.set(deleteSailorMarkup(p.name), 'profile-delete');
+        this.set(cv().deleteSailorMarkup(p.name), 'profile-delete');
       } else if (kind === 'delete-confirm' && this.screen === 'profile-delete' && this.pendingDelete) {
         this.profiles.remove(this.pendingDelete);
         this.pendingDelete = '';
@@ -241,12 +243,14 @@ export const classroomMethods = {
       .filter(Boolean)
       .join(' · ');
   },
+  // The class backup's code loads with the settings page, where these are used.
   async readClassFile(this: App, input: HTMLInputElement, file: File) {
     const box = this.ui.querySelector('#import-error');
     try {
-      const raw = await readJsonFile(file, CLASS_BACKUP_LIMIT, '반 전체 백업 파일은 4MB 이하여야 해요.');
+      const m = settingsModule ?? (await settingsView());
+      const raw = await readJsonFile(file, m.CLASS_BACKUP_LIMIT, '반 전체 백업 파일은 4MB 이하여야 해요.');
       if (this.screen !== 'settings') return;
-      this.classImport = readClassBackup(raw);
+      this.classImport = m.readClassBackup(raw);
       this.classPreview();
     } catch (error) {
       if (box) box.textContent = (error as Error).message;
@@ -282,8 +286,8 @@ export const classroomMethods = {
     else void this.later(settingsView, preview);
   },
   classRestore(this: App) {
-    if (this.screen !== 'class-import' || !this.classImport || !this.storage) return;
-    const r = restoreClass(this.storage, this.classImport);
+    if (this.screen !== 'class-import' || !this.classImport || !this.storage || !settingsModule) return;
+    const r = settingsModule.restoreClass(this.storage, this.classImport);
     this.classImport = null;
     this.profiles = new Profiles(this.storage);
     this.contests = new Contests(this.storage);
@@ -304,6 +308,8 @@ export const classroomMethods = {
   },
   classExport(this: App) {
     if (!this.storage) return;
+    if (!settingsModule) return void this.later(settingsView, () => this.classExport());
+    const {classBackup} = settingsModule;
     this.protect();
     markBackup(this.storage);
     this.download(

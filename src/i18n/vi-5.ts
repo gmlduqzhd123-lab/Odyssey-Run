@@ -1417,4 +1417,11 @@ export const VI_5: Record<string, string> = {
   날개: 'Cánh',
   자석: 'Nam châm',
   등불: 'Đèn lồng',
+  '점프와 숙이기, 두 가지만으로 장애물을 피해 달리는 게임이에요.':
+    'Chỉ cần hai thao tác, nhảy và cúi, để né chướng ngại khi chạy.',
+  '반 학생 모두의 기록을 보는 일이라 선생님 확인이 필요해요.':
+    'Việc này hiển thị hồ sơ của mọi học sinh nên cần giáo viên xác nhận.',
+  '반 학생 모두의 진행 현황을 보거나 내보낼 때도 비밀번호를 물어요.':
+    'Cũng hỏi mật khẩu khi xem hoặc xuất tiến độ của cả lớp.',
+  '그림과 링크에 내 이름 넣기': 'Ghi tên tôi lên hình và đường liên kết',
 };

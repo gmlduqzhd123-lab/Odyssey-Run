@@ -349,10 +349,16 @@ export class App {
       () => {
         if (!this.destroyed && ['home', 'islands'].includes(this.screen)) this.offlineMarks();
         if (!this.destroyed && this.screen === 'offline') this.offlineChanged();
-        else if (!this.destroyed && this.offline?.waiting && ['home', 'islands', 'result'].includes(this.screen))
-          if (this.screen === 'home') this.home();
-          else
-            this.notice(this.store.warning || '새 버전이 준비됐어요. 시작 화면에서 「지금 업데이트」를 눌러 주세요.');
+        // A first install passes through 「waiting」 for a moment before it activates: the home
+        // screen's update bar follows the state both ways, so it does not stay up on a first visit.
+        else if (
+          !this.destroyed &&
+          this.screen === 'home' &&
+          !!this.ui.querySelector('.home .update-bar') !== !!this.offline?.waiting
+        )
+          this.home();
+        else if (!this.destroyed && this.offline?.waiting && ['islands', 'result'].includes(this.screen))
+          this.notice(this.store.warning || '새 버전이 준비됐어요. 시작 화면에서 「지금 업데이트」를 눌러 주세요.');
       },
     );
     this.displayObserver = new ResizeObserver(() => this.queueResize());
@@ -466,12 +472,27 @@ export class App {
     this.narrator.stop();
     this.importRequest++;
     this.stopScanner();
+    const prev = this.screen;
     this.screen = screen;
     document.querySelector<HTMLElement>('#app')!.dataset.screen = screen;
     document.querySelector<HTMLElement>('#app')!.toggleAttribute('data-simple', this.simple());
     this.controls.clear();
     this.run?.clearInput();
+    // Each menu page keeps its scroll position: coming back from a page opened from it (an island's
+    // preparation, a run's result) or redrawing it in place lands where the reader left off; a
+    // fresh visit from the home screen starts at the top. A page is known by its screen and its
+    // title, so another student's report or another island's reading opens at the top.
+    // The key is read as drawn, before any translation rewrites the title.
+    const scroller = () => this.ui.querySelector<HTMLElement>(':scope > .page, :scope > .home');
+    const before = scroller();
+    if (before && this.place) this.scrollMemo.set(this.place, before.scrollTop);
     this.ui.innerHTML = html;
+    this.place = screen + '\n' + (this.ui.querySelector('h1')?.textContent ?? '');
+    const top = this.scrollMemo.get(this.place);
+    if (top && (screen === prev || prev !== 'home')) {
+      const after = scroller();
+      if (after) after.scrollTop = top;
+    }
     const play = this.ui.querySelector<HTMLElement>('.play-ui');
     if (play) play.inert = ['pause', 'countdown', 'quit-ask'].includes(screen);
     this.lastHud = '';
@@ -535,6 +556,11 @@ export class App {
   }
   // The prologue (see levels/prologue): a guided practice run before the first island.
   prologue = false;
+  // A start waiting for the run's files (a slow first visit); see start().
+  startPending = false;
+  private startFrom = '';
+  private scrollMemo = new Map<string, number>();
+  private place = '';
   scanner: BoardScanner | null = null;
   home() {
     this.rival = null;
@@ -542,7 +568,7 @@ export class App {
     this.world.showHome();
     const done = returnedHome(this.store.data);
     this.set(
-      `<div class="home">${this.header('ODYSSEY RUN', 'home')}<div class="home-copy"><span class="eyebrow"><i></i> 작은 영웅의 긴 귀환</span><h1 tabindex="-1">오디세이 런<span>이타카로!</span></h1><p>별자리를 잇고, 숨은 이야기를 찾고,<br>우리만의 항구를 완성하러 떠나요.</p><div class="home-actions">${button('islands', '항해 시작 <span>↗</span>', 'primary large')}${this.simple() ? '' : button('codex', icon('map') + ' 지도 도감', 'secondary')}</div>${this.simple() ? '<p class="first-hint">처음이라면 「항해 시작」을 누르고 연습 항해부터 해 보세요.</p>' : ''}<div class="home-status"${this.simple() ? ' hidden' : ''}>${done ? '⚑ 귀환 완료 · ' : ''}도장 ${this.store.data.journal.stamps.length}/${stampIds.length} · 별자리 ${this.store.data.journal.constellations.length}/${constellationIds.length} · 이야기 ${this.store.data.journal.stories.length}/${storyIds.length}</div>${this.offlineChip()}${this.offline?.waiting ? `<div class="update-bar" role="status"><span>새 버전이 준비됐어요.</span>${button('update', '지금 업데이트', 'secondary')}</div>` : ''}</div><div class="hero-caption"><span>${this.hero().eyebrow}</span><b>${this.hero().title}</b><i>${this.hero().line}</i></div>${((more: string) => (this.simple() ? `<details class="home-bottom home-more"><summary>더 보기</summary>${more}</details>` : `<div class="home-bottom">${more}</div>`))(`${button('challenges', '⚔ 특별 항해', 'text-button')}${button('wardrobe', '♧ 영웅의 옷장', 'text-button')}${button('harbor', '⚓ 나의 항구', 'text-button')}${button('journal', '✧ 모험 수첩', 'text-button')}${button('feats', '🏅 업적', 'text-button')}${button('chronicle', '📜 연대기', 'text-button')}${this.simple() ? button('codex', '🗺 지도 도감', 'text-button') : ''}${button('settings', '⚙ 설정', 'text-button')}${button('quit', '게임 종료', 'text-button')}`)}</div>`,
+      `<div class="home">${this.header('ODYSSEY RUN', 'home')}<div class="home-copy"><span class="eyebrow"><i></i> 작은 영웅의 긴 귀환</span><h1 tabindex="-1">오디세이 런<span>이타카로!</span></h1><p>별자리를 잇고, 숨은 이야기를 찾고,<br>우리만의 항구를 완성하러 떠나요.</p><div class="home-actions">${button('islands', '항해 시작 <span>↗</span>', 'primary large')}${this.simple() ? '' : button('codex', icon('map') + ' 지도 도감', 'secondary')}</div>${this.simple() ? '<p class="first-hint"><b>점프와 숙이기, 두 가지만으로 장애물을 피해 달리는 게임이에요.</b><br>처음이라면 「항해 시작」을 누르고 연습 항해부터 해 보세요.</p>' : ''}<div class="home-status"${this.simple() ? ' hidden' : ''}>${done ? '⚑ 귀환 완료 · ' : ''}도장 ${this.store.data.journal.stamps.length}/${stampIds.length} · 별자리 ${this.store.data.journal.constellations.length}/${constellationIds.length} · 이야기 ${this.store.data.journal.stories.length}/${storyIds.length}</div>${this.offlineChip()}${this.offline?.waiting ? `<div class="update-bar" role="status"><span>새 버전이 준비됐어요.</span>${button('update', '지금 업데이트', 'secondary')}</div>` : ''}</div><div class="hero-caption"><span>${this.hero().eyebrow}</span><b>${this.hero().title}</b><i>${this.hero().line}</i></div>${((more: string) => (this.simple() ? `<details class="home-bottom home-more"><summary>더 보기</summary>${more}</details>` : `<div class="home-bottom">${more}</div>`))(`${button('challenges', '⚔ 특별 항해', 'text-button')}${button('wardrobe', '♧ 영웅의 옷장', 'text-button')}${button('harbor', '⚓ 나의 항구', 'text-button')}${button('journal', '✧ 모험 수첩', 'text-button')}${button('feats', '🏅 업적', 'text-button')}${button('chronicle', '📜 연대기', 'text-button')}${this.simple() ? button('codex', '🗺 지도 도감', 'text-button') : ''}${button('settings', '⚙ 설정', 'text-button')}${button('quit', '게임 종료', 'text-button')}`)}</div>`,
       'home',
     );
     this.placeHeroCaption();
@@ -700,10 +726,20 @@ export class App {
     // The contact outlines and the O/X questions are fetched while the home screen is idle; on a very slow first visit
     // the run starts once they are here.
     if (!masksReady() || !quizReady() || !runnerReady()) {
-      const screen = this.screen;
+      // A second tap while these are still coming does not queue a second start; the run starts
+      // from the screen of the latest tap.
+      this.startFrom = this.screen;
+      if (this.startPending) return;
+      this.startPending = true;
       void Promise.all([loadContactMasks(), loadQuizText(), loadRunner()])
-        .then(() => this.screen === screen && !this.destroyed && this.start())
-        .catch(() => this.error());
+        .then(() => {
+          this.startPending = false;
+          if (this.screen === this.startFrom && !this.destroyed) this.start();
+        })
+        .catch(() => {
+          this.startPending = false;
+          this.error();
+        });
       return;
     }
     // Contests and student courses in two-player mode may run on an island this device has not opened.
@@ -1248,6 +1284,11 @@ export class App {
       }
       this.resizeDisplay();
       this.notice();
+      return;
+    }
+    if (input.id === 'card-name' && this.screen === 'share') {
+      const url = this.shareUrl(input.checked);
+      void shareView().then(m => m.relink(this.ui, url));
       return;
     }
     if (input.name === 'course' && isVariant(input.value) && this.screen === 'prepare') {

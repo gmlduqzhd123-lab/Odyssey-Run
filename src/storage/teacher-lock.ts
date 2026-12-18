@@ -13,7 +13,9 @@ export interface LockConfig {
   // Islands open during a lesson; null when every unlocked island is open.
   lesson: StageId[] | null;
 }
-// Actions that delete or replace records. A prefix ending in ':' or '-' matches its arguments.
+// Actions that delete or replace records, then those that show or export every sailor's records
+// (the class progress table, its reports and the class backup). A prefix ending in ':' or '-' matches
+// its arguments. Switching sailors and a sailor's own record stay open: students pick their own name.
 const GUARDED = [
   'reset-confirm',
   'import-confirm',
@@ -31,9 +33,12 @@ const GUARDED_PREFIXES = [
   'profile-delete',
   'preset:',
 ];
+const CLASS_RECORDS = ['progress', 'progress-csv', 'quiz-csv', 'growth', 'report-all', 'class-export'];
+export const classRecords = (action: string) => CLASS_RECORDS.includes(action) || action.startsWith('report:');
 export const guarded = (action: string) =>
   GUARDED.some(a => (a.endsWith('-') ? action.startsWith(a) : action === a)) ||
-  GUARDED_PREFIXES.some(p => action.startsWith(p));
+  GUARDED_PREFIXES.some(p => action.startsWith(p)) ||
+  classRecords(action);
 export function readLock(raw: string | null): LockConfig | null {
   if (!raw) return null;
   try {

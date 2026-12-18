@@ -243,13 +243,13 @@ footer span:last-child {
   background: transparent;
   padding: 6px 10px;
   color: inherit;
-  font-size: clamp(11px, 1.3cqw, 17px);
+  font-size: clamp(12px, 1.3cqw, 17px);
 }
 .brand {
   display: flex;
   align-items: center;
   gap: 8px;
-  font-size: clamp(11px, 1.25cqw, 18px);
+  font-size: clamp(12px, 1.25cqw, 18px);
   font-weight: 800;
   letter-spacing: 0.1em;
 }
@@ -309,7 +309,7 @@ footer span:last-child {
   margin-top: 3px;
 }
 .home-copy p {
-  font-size: clamp(11px, 1.45cqw, 21px);
+  font-size: clamp(12px, 1.45cqw, 21px);
   line-height: 1.8;
   color: #587071;
   letter-spacing: -0.02em;
@@ -344,7 +344,7 @@ footer span:last-child {
   min-width: 150px;
 }
 .home-status {
-  font-size: clamp(9px, 1.05cqw, 15px);
+  font-size: clamp(12px, 1.05cqw, 15px);
   color: #8b8b70;
   letter-spacing: 0.05em;
   margin-top: 3%;
@@ -361,7 +361,7 @@ footer span:last-child {
   color: #244f59;
 }
 .hero-caption span {
-  font-size: clamp(9px, 1.05cqw, 15px);
+  font-size: clamp(12px, 1.05cqw, 15px);
   letter-spacing: 0.3em;
   color: #6c8e87;
 }
@@ -369,7 +369,7 @@ footer span:last-child {
   font-size: clamp(12px, 1.5cqw, 21px);
 }
 .hero-caption i {
-  font-size: clamp(10px, 1.1cqw, 16px);
+  font-size: clamp(12px, 1.1cqw, 16px);
   font-style: normal;
   color: #527a79;
 }
@@ -383,7 +383,7 @@ footer span:last-child {
   gap: 4%;
   align-items: center;
   border-top: 1px solid #47666b33;
-  font-size: clamp(10px, 1.25cqw, 18px);
+  font-size: clamp(12px, 1.25cqw, 18px);
   color: #426567;
 }
 .home-bottom > div {
@@ -420,14 +420,14 @@ footer span:last-child {
 }
 .page-heading p {
   color: #606c64;
-  font-size: clamp(11px, 1.3cqw, 18px);
+  font-size: clamp(12px, 1.3cqw, 18px);
   line-height: 1.7;
 }
 .map-total {
   position: absolute;
   right: 5.5%;
   bottom: 20%;
-  font-size: clamp(11px, 1.35cqw, 18px);
+  font-size: clamp(12px, 1.35cqw, 18px);
   display: flex;
   align-items: center;
   gap: 7px;
@@ -478,7 +478,7 @@ footer span:last-child {
   background: #224957d9;
   padding: 5px 8px;
   border-radius: 5px;
-  font-size: clamp(9px, 0.95cqw, 13px);
+  font-size: clamp(12px, 0.95cqw, 13px);
   font-weight: 500;
 }
 .card-number {
@@ -508,7 +508,7 @@ footer span:last-child {
   display: flex;
   align-items: center;
   justify-content: space-between;
-  font-size: clamp(10px, 1.1cqw, 16px);
+  font-size: clamp(12px, 1.1cqw, 16px);
   color: #677366;
 }
 .rating {
@@ -526,7 +526,7 @@ footer span:last-child {
   border-top: 1px solid #dfe1ca;
   margin-top: 10px;
   padding-top: 8px;
-  font-size: clamp(10px, 1.1cqw, 16px);
+  font-size: clamp(12px, 1.1cqw, 16px);
 }
 .card-bottom b {
   font-size: clamp(14px, 1.6cqw, 23px);
@@ -548,7 +548,7 @@ footer span:last-child {
   opacity: 0.65;
 }
 .unlock-hint {
-  font-size: clamp(11px, 1.25cqw, 18px);
+  font-size: clamp(12px, 1.25cqw, 18px);
   line-height: 1.6;
   margin-top: 10px;
   color: #65776d;
@@ -559,7 +559,7 @@ footer span:last-child {
   justify-content: space-between;
   margin: 1.5% 5.2% 0;
   color: #626c63;
-  font-size: clamp(10px, 1.1cqw, 16px);
+  font-size: clamp(12px, 1.1cqw, 16px);
   gap: 10px;
 }
 .veil {
@@ -599,7 +599,7 @@ footer span:last-child {
   position: absolute;
   left: 10px;
   top: 10px;
-  font-size: 11px;
+  font-size: 12px;
 }
 .prepare {
   width: 80%;
@@ -636,11 +636,11 @@ footer span:last-child {
   font-size: clamp(12px, 1.5cqw, 20px);
 }
 .control-guide span {
-  font-size: clamp(10px, 1.1cqw, 16px);
+  font-size: clamp(12px, 1.1cqw, 16px);
   color: #616e60;
 }
 .prepare p.touch-hint {
-  font-size: clamp(10px, 1.1cqw, 15px);
+  font-size: clamp(12px, 1.1cqw, 15px);
 }
 .goal-line {
   border-top: 1px solid #d8dcc5;
@@ -650,7 +650,7 @@ footer span:last-child {
 }
 .panel > small {
   display: block;
-  font-size: clamp(9px, 1cqw, 14px);
+  font-size: clamp(12px, 1cqw, 14px);
   color: #676d5b;
   margin-top: 12px;
 }
@@ -913,7 +913,7 @@ progress::-moz-progress-bar {
 }
 .result p {
   margin: 6px 0;
-  font-size: clamp(11px, 1.25cqw, 17px);
+  font-size: clamp(12px, 1.25cqw, 17px);
 }
 .result h1 {
   margin: 8px 0;
@@ -934,7 +934,7 @@ progress::-moz-progress-bar {
   gap: 2px;
 }
 .result-score > span {
-  font-size: clamp(10px, 1cqw, 14px);
+  font-size: clamp(12px, 1cqw, 14px);
   color: #5c6657;
 }
 .result-score strong {
@@ -944,7 +944,7 @@ progress::-moz-progress-bar {
   letter-spacing: -0.04em;
 }
 .result-score small {
-  font-size: clamp(10px, 1.1cqw, 16px);
+  font-size: clamp(12px, 1.1cqw, 16px);
   color: #7d5424;
 }
 .score-breakdown {
@@ -962,7 +962,7 @@ progress::-moz-progress-bar {
   gap: 5px;
 }
 .score-breakdown span {
-  font-size: clamp(9px, 1cqw, 14px);
+  font-size: clamp(12px, 1cqw, 14px);
   color: #5c6657;
 }
 .score-breakdown b {
@@ -973,7 +973,7 @@ progress::-moz-progress-bar {
   display: flex;
   justify-content: center;
   gap: 24px;
-  font-size: clamp(10px, 1.2cqw, 17px);
+  font-size: clamp(12px, 1.2cqw, 17px);
   color: #62604a;
   align-items: center;
 }
@@ -990,12 +990,12 @@ progress::-moz-progress-bar {
   flex: 1;
 }
 .result .rating-help {
-  font-size: clamp(9px, 0.95cqw, 13px);
+  font-size: clamp(12px, 0.95cqw, 13px);
   margin-top: 8px;
 }
 .result > .text-button {
   min-height: 44px;
-  font-size: 11px;
+  font-size: 12px;
   margin-top: 5px;
 }
 .fragment-grid {
@@ -1056,10 +1056,10 @@ progress::-moz-progress-bar {
   );
 }
 .fragment b {
-  font-size: clamp(11px, 1.3cqw, 18px);
+  font-size: clamp(12px, 1.3cqw, 18px);
 }
 .fragment small {
-  font-size: clamp(9px, 0.9cqw, 13px);
+  font-size: clamp(12px, 0.9cqw, 13px);
   font-weight: 400;
   color: #6b7463;
 }
@@ -1102,7 +1102,7 @@ progress::-moz-progress-bar {
 }
 .save-note {
   margin-top: 30px;
-  font-size: clamp(10px, 1.1cqw, 16px);
+  font-size: clamp(12px, 1.1cqw, 16px);
   line-height: 1.8;
   padding-top: 20px;
   border-top: 1px solid #cdd4bb;
@@ -1122,7 +1122,7 @@ progress::-moz-progress-bar {
   margin-bottom: 9px;
 }
 .settings-body small {
-  font-size: clamp(10px, 1.05cqw, 15px);
+  font-size: clamp(12px, 1.05cqw, 15px);
   color: #666a57;
   line-height: 1.7;
 }
@@ -1133,7 +1133,7 @@ progress::-moz-progress-bar {
 }
 .backup-row > * {
   flex: 1;
-  font-size: clamp(10px, 1.2cqw, 17px);
+  font-size: clamp(12px, 1.2cqw, 17px);
   padding: 9px;
 }
 .file-button {
@@ -1149,7 +1149,7 @@ progress::-moz-progress-bar {
 }
 .muted {
   color: #646a57 !important;
-  font-size: clamp(10px, 1.1cqw, 16px) !important;
+  font-size: clamp(12px, 1.1cqw, 16px) !important;
   line-height: 1.8;
 }
 .danger {
@@ -1173,7 +1173,7 @@ progress::-moz-progress-bar {
   display: flex;
   justify-content: space-between;
   gap: 10px;
-  font-size: clamp(10px, 1.1cqw, 15px);
+  font-size: clamp(12px, 1.1cqw, 15px);
 }
 #import-error {
   color: #a85d47;
@@ -1193,7 +1193,7 @@ progress::-moz-progress-bar {
   border: 1px solid #d8af75;
   border-radius: 7px;
   padding: 8px 12px;
-  font-size: clamp(10px, 1.1cqw, 15px);
+  font-size: clamp(12px, 1.1cqw, 15px);
   box-shadow: 0 3px 15px #0002;
   pointer-events: none;
 }
@@ -1425,7 +1425,7 @@ progress::-moz-progress-bar {
     margin-top: 25px;
   }
   .home-status {
-    font-size: 11px;
+    font-size: 12px;
   }
   .hero-caption {
     display: none;
@@ -1435,7 +1435,7 @@ progress::-moz-progress-bar {
     gap: 10px;
     flex-wrap: wrap;
     height: 13%;
-    font-size: 11px;
+    font-size: 12px;
   }
   .home-bottom > div {
     gap: 6px;
@@ -1492,7 +1492,7 @@ progress::-moz-progress-bar {
   }
   .page-foot {
     padding-bottom: 15px;
-    font-size: 11px;
+    font-size: 12px;
   }
   .panel,
   .prepare,
@@ -1526,16 +1526,16 @@ progress::-moz-progress-bar {
     font-size: 13px;
   }
   .control-guide span {
-    font-size: 10px;
+    font-size: 12px;
   }
   .prepare p.touch-hint {
-    font-size: 11px;
+    font-size: 12px;
   }
   .prepare .primary {
     width: 90%;
   }
   .panel > small {
-    font-size: 10px;
+    font-size: 12px;
   }
   .goal-line {
     font-size: 12px;
@@ -1548,10 +1548,10 @@ progress::-moz-progress-bar {
     min-height: 122px;
   }
   .fragment b {
-    font-size: 11px;
+    font-size: 12px;
   }
   .fragment small {
-    font-size: 9px;
+    font-size: 12px;
   }
   .fragment-number {
     left: 7px;
@@ -1577,10 +1577,10 @@ progress::-moz-progress-bar {
   }
   .settings-body small,
   .muted {
-    font-size: 11px !important;
+    font-size: 12px !important;
   }
   .save-note {
-    font-size: 11px;
+    font-size: 12px;
     margin-top: 15px;
     padding-top: 15px;
   }
@@ -1595,7 +1595,7 @@ progress::-moz-progress-bar {
     font-size: 46px;
   }
   .score-breakdown span {
-    font-size: 10px;
+    font-size: 12px;
   }
   .score-breakdown b {
     font-size: 15px;
@@ -1604,14 +1604,14 @@ progress::-moz-progress-bar {
     font-size: 12px;
   }
   .import-list p {
-    font-size: 11px;
+    font-size: 12px;
   }
   .play-ui .control {
     width: 64px;
     height: 64px;
   }
   #notice {
-    font-size: 11px;
+    font-size: 12px;
   }
 }
 @media (prefers-reduced-motion: reduce) {
@@ -1686,7 +1686,7 @@ progress::-moz-progress-bar {
 }
 .sheet-card small,
 .gallery-note {
-  font-size: clamp(11px, 1.15cqw, 16px);
+  font-size: clamp(12px, 1.15cqw, 16px);
   line-height: 1.8;
   color: #5d6d64;
 }
@@ -1765,7 +1765,7 @@ progress::-moz-progress-bar {
     max-height: 430px;
   }
   .sheet-tools small {
-    font-size: 11px;
+    font-size: 12px;
   }
 }
 
@@ -1783,7 +1783,7 @@ progress::-moz-progress-bar {
   color: #5f6c63;
   border-radius: 8px;
   padding: 8px 18px;
-  font-size: clamp(11px, 1.25cqw, 17px);
+  font-size: clamp(12px, 1.25cqw, 17px);
   border: 1px solid transparent;
 }
 .book-tab[aria-current='page'] {
@@ -1822,7 +1822,7 @@ progress::-moz-progress-bar {
   font-size: clamp(12px, 1.45cqw, 20px);
 }
 .person-card small {
-  font-size: clamp(9px, 0.95cqw, 13px);
+  font-size: clamp(12px, 0.95cqw, 13px);
   color: #6b7460;
   line-height: 1.5;
   text-align: center;
@@ -1870,7 +1870,7 @@ progress::-moz-progress-bar {
   margin-bottom: 7px;
 }
 .relic-card p {
-  font-size: clamp(10px, 1.1cqw, 15px);
+  font-size: clamp(12px, 1.1cqw, 15px);
   color: #667364;
   line-height: 1.7;
 }
@@ -1914,13 +1914,13 @@ progress::-moz-progress-bar {
     font-size: 16px;
   }
   .person-card small {
-    font-size: 10px;
+    font-size: 12px;
   }
   .book-nav {
     gap: 4px;
   }
   .book-tab {
-    font-size: 11px;
+    font-size: 12px;
     padding: 8px 11px;
   }
   .relic-grid {
@@ -1964,7 +1964,7 @@ progress::-moz-progress-bar {
   display: block;
   margin-top: 8px;
   color: #63746a;
-  font-size: clamp(9px, 0.95cqw, 13px);
+  font-size: clamp(12px, 0.95cqw, 13px);
   line-height: 1.6;
 }
 
@@ -1980,7 +1980,7 @@ progress::-moz-progress-bar {
     margin: 6px 0;
   }
   .home-copy p {
-    font-size: 11px;
+    font-size: 12px;
     line-height: 1.45;
   }
   .home .eyebrow {
@@ -1999,7 +1999,7 @@ progress::-moz-progress-bar {
   }
   .home-status {
     margin-top: 6px;
-    font-size: 9px;
+    font-size: 12px;
   }
   .home-bottom {
     height: 44px;
@@ -2043,11 +2043,11 @@ progress::-moz-progress-bar {
   font-size: 12px;
 }
 .challenge-picker small {
-  font-size: 10px;
+  font-size: 12px;
   color: #5a6659;
 }
 .route-hint {
-  font-size: 11px !important;
+  font-size: 12px !important;
 }
 .adventure-hud {
   position: absolute;
@@ -2089,7 +2089,7 @@ progress::-moz-progress-bar {
   font-size: 14px;
 }
 .adventure-result p {
-  font-size: 11px !important;
+  font-size: 12px !important;
 }
 .journal-section {
   margin: 14px 5.2% 24px;
@@ -2127,10 +2127,10 @@ progress::-moz-progress-bar {
   border-color: #c9ae71;
 }
 .stamp b {
-  font-size: clamp(11px, 1.35cqw, 18px);
+  font-size: clamp(12px, 1.35cqw, 18px);
 }
 .stamp small {
-  font-size: clamp(9px, 1cqw, 13px);
+  font-size: clamp(12px, 1cqw, 13px);
   line-height: 1.6;
 }
 .constellation-icon {
@@ -2191,15 +2191,15 @@ progress::-moz-progress-bar {
     font-size: 12px;
   }
   .stamp small {
-    font-size: 10px;
+    font-size: 12px;
   }
   .harbor-checklist span {
-    font-size: 11px;
+    font-size: 12px;
   }
 }
 @media (orientation: landscape) and (max-height: 420px) {
   .home-bottom > .text-button {
-    font-size: 10px;
+    font-size: 12px;
     padding: 6px;
   }
   .challenge-picker {
@@ -2207,7 +2207,7 @@ progress::-moz-progress-bar {
     margin: 10px 0;
   }
   .challenge-picker legend {
-    font-size: 11px;
+    font-size: 12px;
   }
   .adventure-hud {
     gap: 5px;
@@ -2231,7 +2231,7 @@ progress::-moz-progress-bar {
   max-height: 48cqh;
 }
 .harbor .page-heading p {
-  font-size: clamp(11px, 1.2cqw, 16px);
+  font-size: clamp(12px, 1.2cqw, 16px);
 }
 .home-bottom > [data-action='quit'] {
   background: #fff3d6e8;
@@ -2242,7 +2242,7 @@ progress::-moz-progress-bar {
 }
 
 .mission-badge {
-  font-size: clamp(11px, 1.2cqw, 16px);
+  font-size: clamp(12px, 1.2cqw, 16px);
   color: #3a6458;
   background: #e3e9d5;
   padding: 5px 8px;
@@ -2262,7 +2262,7 @@ progress::-moz-progress-bar {
   border-radius: 999px;
   background: #fcf5e5;
   color: #274e58;
-  font-size: clamp(11px, 1.15cqw, 15px);
+  font-size: clamp(12px, 1.15cqw, 15px);
   white-space: nowrap;
 }
 .ys-chip:hover {
@@ -2386,13 +2386,13 @@ footer .ys-credit a {
 }
 .course-picker small,
 .course-picker em {
-  font-size: 11px;
+  font-size: 12px;
   line-height: 1.6;
   color: #566a61;
 }
 .course-picker > p {
   grid-column: 1/-1;
-  font-size: 11px;
+  font-size: 12px;
   margin: 2px 0;
   text-align: center;
 }
@@ -2680,7 +2680,7 @@ body {
   color: #56625a;
 }
 .damage-summary small {
-  font-size: 11px;
+  font-size: 12px;
 }
 .trial-grid {
   display: grid;
@@ -2734,7 +2734,7 @@ body {
     gap: 5px;
   }
   .home-bottom button {
-    font-size: 11px;
+    font-size: 12px;
     padding: 4px 8px;
   }
 }
@@ -2755,7 +2755,7 @@ body {
 }
 .cosmetic-choice small {
   display: block;
-  font-size: 11px;
+  font-size: 12px;
   font-weight: 400;
 }
 .cosmetic-swatch {
@@ -3136,7 +3136,7 @@ body {
   font-size: clamp(30px, min(6cqw, 10vh), 84px);
 }
 .home-copy p {
-  font-size: clamp(11px, min(1.45cqw, 2.5vh), 21px);
+  font-size: clamp(12px, min(1.45cqw, 2.5vh), 21px);
 }
 .home-copy {
   margin-top: min(2.5cqw, 2.5vh);
@@ -3390,7 +3390,7 @@ body {
   gap: 10px;
   flex-wrap: wrap;
   margin-top: 8px;
-  font-size: clamp(11px, 1.1cqw, 15px);
+  font-size: clamp(12px, 1.1cqw, 15px);
   color: #2f5b62;
 }
 .update-bar .secondary {
@@ -3579,7 +3579,7 @@ body {
   font-size: 26px;
 }
 .badge small {
-  font-size: 11px;
+  font-size: 12px;
   line-height: 1.4;
 }
 @media (max-width: 700px) {
@@ -4140,7 +4140,7 @@ body {
   justify-content: center;
   gap: 4px 16px;
   margin: 6px 0;
-  font-size: clamp(10px, 1.15cqw, 16px);
+  font-size: clamp(12px, 1.15cqw, 16px);
   color: #4f4d3a;
 }
 .profiles .horse {
@@ -4777,7 +4777,7 @@ body {
   margin-top: 6px;
   padding: 2px 0;
   min-height: 0;
-  font-size: clamp(10px, 1.05cqw, 14px);
+  font-size: clamp(12px, 1.05cqw, 14px);
   color: #5e7a6c;
   text-align: left;
   pointer-events: auto;
@@ -4793,7 +4793,7 @@ body {
   border-radius: 4px;
   background: #eef3f4;
   color: #44606a;
-  font-size: 11px;
+  font-size: 12px;
 }
 .island-card .offline-mark[hidden] {
   display: none;
@@ -4834,5 +4834,48 @@ body {
   }
   #app[data-portrait='false'] .play-ui .run-details {
     gap: 10px;
+  }
+}
+
+/* ---- Readability and reach (2026-12-18) ---- */
+/* Very narrow phones (320–380px wide): the home bar's chips move under the title instead of
+   running off the right edge. */
+@media (orientation: portrait) and (max-width: 380px) {
+  .home > .topbar {
+    flex-wrap: wrap;
+    row-gap: 6px;
+    height: auto;
+  }
+  .home > .topbar .ys-key {
+    flex: 1 0 100%;
+    justify-content: flex-end;
+  }
+}
+/* Small text links still get a finger-sized target. */
+.home .offline-chip {
+  min-height: 32px;
+  display: inline-flex;
+  align-items: center;
+}
+/* The start screen's bottom menu at 12px: on short landscape phones its longer labels (ru, vi)
+   wrapped onto a second row under the copyright bar and below the screen, so there it stays one
+   row that slides sideways; on upright phones a little less spacing keeps it to three rows. */
+@media (orientation: landscape) and (max-height: 420px) {
+  .home-bottom:not(.home-more) {
+    flex-wrap: nowrap;
+    overflow-x: auto;
+    overscroll-behavior-x: contain;
+  }
+  .home-bottom:not(.home-more) > button {
+    flex: none;
+  }
+}
+@media (orientation: portrait) and (max-width: 700px) {
+  .home-bottom {
+    column-gap: 4px;
+  }
+  .home-bottom > .text-button {
+    padding-left: 4px;
+    padding-right: 4px;
   }
 }

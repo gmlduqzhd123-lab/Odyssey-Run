@@ -28,6 +28,7 @@ export interface SpecialMethods {
   ghostNow(): {x: number; friend: boolean} | null;
   rivalFor(stage: StageId, variant: VariantId): RivalLink | null;
   sharePage(): void;
+  shareUrl(withName: boolean): string;
   shareImage(): Promise<void> | undefined;
   challenges(): void;
   prepareBoss(id: StageId): Promise<void>;
