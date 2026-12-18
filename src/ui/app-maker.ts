@@ -11,14 +11,14 @@ import {loadContactMasks} from '../systems/contact';
 import {loadRunner} from '../player/runner-ref';
 import {MAKER_SLOTS, buildCustom, checkCustom, isBlocks, randomBlocks, BLOCKS, type BlockId} from '../levels/maker';
 import type {App} from './app';
-import {pageViews, makerView, MAKER_KEY} from './app-shared';
+import {pageViews, makerView, makerKey} from './app-shared';
 // Student courses: the course maker, a course received by QR, the class gallery and a custom course's result. Methods of App (see ui/app).
 export const makerMethods = {
   // Student-built courses: drafts stay on this device; a passing course can be run and shared.
   loadDraft(this: App): MakerDraft {
     if (this.draft) return this.draft;
     try {
-      const d = JSON.parse(this.storage?.getItem(MAKER_KEY) ?? 'null');
+      const d = JSON.parse(this.storage?.getItem(makerKey(this.profiles.active.id)) ?? 'null');
       if (d && STAGES.includes(d.stage) && typeof d.blocks === 'string' && isBlocks(d.blocks))
         return (this.draft = {stage: d.stage, blocks: d.blocks, title: String(d.title ?? '').slice(0, 12)});
     } catch {}
@@ -34,7 +34,7 @@ export const makerMethods = {
     if (isBlocks(blocks)) d.blocks = blocks;
     d.title = (this.ui.querySelector<HTMLInputElement>('#maker-title')?.value ?? '').trim().slice(0, 12);
     try {
-      this.storage?.setItem(MAKER_KEY, JSON.stringify(d));
+      this.storage?.setItem(makerKey(this.profiles.active.id), JSON.stringify(d));
     } catch {}
     return d;
   },
@@ -70,7 +70,7 @@ export const makerMethods = {
       d.blocks = kind === 'random' ? randomBlocks(Math.random, d.stage) : 'f'.repeat(MAKER_SLOTS);
       // Saved now: the page is re-drawn once the maker's code has loaded.
       try {
-        this.storage?.setItem(MAKER_KEY, JSON.stringify(d));
+        this.storage?.setItem(makerKey(this.profiles.active.id), JSON.stringify(d));
       } catch {}
       this.maker(
         kind === 'random' ? '무작위 코스를 만들었어요. 마음에 드는 칸만 바꿔도 돼요.' : '모든 칸을 평지로 바꿨어요.',

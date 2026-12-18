@@ -5,6 +5,8 @@ import {toCsv} from '../systems/scanner';
 import {translate} from '../i18n';
 import {button, esc} from './html';
 import type {SailorProgress} from './progress-view';
+// The sailors page loads with the class views, off the start screen's code.
+export {profilesMarkup, deleteSailorMarkup} from './profiles-view';
 // Two class-wide views for the teacher: the class fleet (everyone's starlight sails one ship
 // toward Ithaca) and how the class answered each quiz question.
 export const FLEET_STEPS = [...STAGES.map(id => COURSES[id].name), '이타카'];

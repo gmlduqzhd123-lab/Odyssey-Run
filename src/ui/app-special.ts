@@ -277,14 +277,16 @@ export const specialMethods = {
     const r = this.rival;
     return (!this.special || this.special === 'contest') && r && r.stage === stage && r.variant === variant ? r : null;
   },
-  sharePage(this: App) {
+  // The comparison link for the last run. The sailor's name goes in only when they tick 「내 이름 넣기」:
+  // a link sent through a messenger travels further than the classroom (the friend sees 「친구」).
+  shareUrl(this: App, withName: boolean) {
     const r = this.result,
       ghost = r?.adventure?.ghost;
-    if (!r || !ghost || this.special) return;
-    const url = linkUrl(
+    if (!r || !ghost) return '';
+    return linkUrl(
       {
         kind: 'ghost',
-        name: this.profiles.active.name,
+        name: withName ? this.profiles.active.name : '',
         stage: r.stage,
         variant: r.variant ?? 'classic',
         score: r.score,
@@ -292,6 +294,11 @@ export const specialMethods = {
       },
       location.href,
     );
+  },
+  sharePage(this: App) {
+    const r = this.result;
+    if (!r || !r.adventure?.ghost || this.special) return;
+    const url = this.shareUrl(false);
     void this.later(shareView, m =>
       this.set(
         m.shareMarkup(this.courseName(r.stage, r.variant ?? 'classic'), r.score, this.profiles.active.name, url),

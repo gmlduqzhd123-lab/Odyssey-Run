@@ -99,16 +99,19 @@ const SCREENS: [string, string[], string[]?][] = [
     ],
     RUN_SIZES.filter(v => !v.includes('portrait')),
   ],
-  // The teacher's lock: the settings section once locked, and the PIN dialog over a reset.
-  [
-    'pin',
-    ['settings', 'fill:#lock-pin=2468', 'fill:#lock-pin2=2468', 'lock-set', 'reload', 'settings', 'reset-confirm'],
-  ],
   ['report-all', ['profiles', 'progress', 'report-all']],
   // Printable pages as the printer sees them: only the sheet, dark text on white.
   ['worksheet-print', ['profiles', 'progress', 'worksheet', 'media:print']],
   ['report-all-print', ['profiles', 'progress', 'report-all', 'media:print']],
   ['report-print', ['profiles', 'progress', 'report:main', 'media:print']],
+  // The teacher's lock, last: it stays stored, and it also guards the class progress pages above.
+  // The settings section once locked, and the PIN dialog over a reset and over the class records.
+  [
+    'pin',
+    ['settings', 'fill:#lock-pin=2468', 'fill:#lock-pin2=2468', 'lock-set', 'reload', 'settings', 'reset-confirm'],
+  ],
+  // With the lock from 'pin' still stored, the class progress page asks for the PIN first.
+  ['pin-records', ['profiles', 'progress', 'until:#teacher-pin']],
 ];
 // Plain source: tsx would wrap named functions with a helper the page does not have.
 const SCAN = `(() => {

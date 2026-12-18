@@ -47,7 +47,7 @@ export const PAGES: Record<string, Text> = {
     qrAlt: '오디세이 런 주소 QR 코드',
     shareP:
       '교실 화면에 이 QR을 띄우거나, 아래 문구를 그대로 복사해 패들렛·구글 클래스룸·밴드·하이클래스에 올려 주세요.',
-    shareText: '🏝️ 오디세이 런: 이타카로!\n오디세우스와 네 개의 섬을 달려요. 로그인 없이 바로 시작!',
+    shareText: '🏝️ 오디세이 런: 이타카로!\n오디세우스와 일곱 섬을 달려요. 로그인 없이 바로 시작!',
     shareLabel: '공유 문구',
     shareNote: '게임 안 홈 화면의 QR 버튼으로도 큰 QR을 띄울 수 있어요.',
     cbH: '2. 크롬북: 관리 콘솔에서 강제 설치',
@@ -73,7 +73,7 @@ export const PAGES: Record<string, Text> = {
     eachNote: '설치하면 화면이 꽉 차고, 브라우저가 오래 쓰지 않은 사이트의 기록을 지우는 일도 줄어요.',
     wifiH: '5. 와이파이가 약한 교실이라면',
     wifi: [
-      '수업 전에 각 기기에서 <b>설정 → 섬 다운로드·업데이트</b>를 한 번 눌러 두면, 인터넷이 끊겨도 네 개의 섬을 모두 달릴 수 있어요.',
+      '수업 전에 각 기기에서 <b>설정 → 섬 다운로드·업데이트</b>를 한 번 눌러 두면, 인터넷이 끊겨도 일곱 섬을 모두 달릴 수 있어요.',
       '한 기기를 여러 학생이 함께 쓴다면 <b>항해사 → 번호로 한 번에 만들기</b>로 1번~30번 항해사를 만들어 두세요. 학생은 자기 번호를 골라 시작해요.',
     ],
     wifiNote: '기록은 기기 밖으로 나가지 않아요. 기기를 초기화하기 전에는 설정 → 반 전체 내보내기로 백업해 주세요.',
@@ -90,7 +90,7 @@ export const PAGES: Record<string, Text> = {
     qrAlt: 'QR code for the Odyssey Run address',
     shareP:
       'Show this QR on the classroom screen, or copy the text below to Padlet, Google Classroom or your class app.',
-    shareText: '🏝️ Odyssey Run: Road to Ithaca!\nRun four islands with Odysseus. No sign-in, just start!',
+    shareText: '🏝️ Odyssey Run: Road to Ithaca!\nRun seven islands with Odysseus. No sign-in, just start!',
     shareLabel: 'Text to share',
     shareNote: 'The QR button on the game’s home screen also shows a large QR.',
     cbH: '2. Chromebooks: force-install from the Admin console',
@@ -116,7 +116,7 @@ export const PAGES: Record<string, Text> = {
       'Installed, the game fills the screen, and the browser is less likely to clear records of a site not used for a while.',
     wifiH: '5. Classrooms with weak Wi-Fi',
     wifi: [
-      'Before class, press <b>Settings → Island downloads &amp; updates</b> once on each device; all four islands then run without internet.',
+      'Before class, press <b>Settings → Island downloads &amp; updates</b> once on each device; all seven islands then run without internet.',
       'When students share a device, use <b>Sailors → Create numbered sailors at once</b> to make No. 1 to No. 30. Each student picks their own number.',
     ],
     wifiNote: 'Records never leave the device. Before resetting a device, back up with Settings → Export whole class.',
@@ -133,7 +133,7 @@ export const PAGES: Record<string, Text> = {
     qrAlt: 'Mã QR địa chỉ Odyssey Run',
     shareP:
       'Chiếu mã QR này lên màn hình lớp, hoặc sao chép đoạn chữ dưới đây vào Padlet, Google Classroom hay ứng dụng của lớp.',
-    shareText: '🏝️ Odyssey Run: Về Ithaca!\nChạy qua bốn hòn đảo cùng Odysseus. Không cần đăng nhập, bắt đầu ngay!',
+    shareText: '🏝️ Odyssey Run: Về Ithaca!\nChạy qua bảy hòn đảo cùng Odysseus. Không cần đăng nhập, bắt đầu ngay!',
     shareLabel: 'Đoạn chữ để chia sẻ',
     shareNote: 'Nút QR trên màn hình chính của trò chơi cũng hiện mã QR lớn.',
     cbH: '2. Chromebook: cài bắt buộc từ Bảng điều khiển quản trị',
@@ -158,7 +158,7 @@ export const PAGES: Record<string, Text> = {
     eachNote: 'Khi đã cài, trò chơi lấp đầy màn hình và trình duyệt ít xóa kết quả của trang lâu không dùng hơn.',
     wifiH: '5. Lớp học có Wi-Fi yếu',
     wifi: [
-      'Trước giờ học, nhấn <b>Cài đặt → Tải về &amp; cập nhật đảo</b> một lần trên mỗi thiết bị; cả bốn đảo sẽ chạy được khi không có mạng.',
+      'Trước giờ học, nhấn <b>Cài đặt → Tải về &amp; cập nhật đảo</b> một lần trên mỗi thiết bị; cả bảy đảo sẽ chạy được khi không có mạng.',
       'Khi nhiều học sinh dùng chung thiết bị, hãy dùng <b>Thủy thủ → Tạo thủy thủ theo số cùng lúc</b> để tạo Số 1 đến Số 30. Mỗi học sinh chọn số của mình.',
     ],
     wifiNote: 'Kết quả không rời khỏi thiết bị. Trước khi đặt lại thiết bị, hãy sao lưu bằng Cài đặt → Xuất cả lớp.',
@@ -174,7 +174,7 @@ export const PAGES: Record<string, Text> = {
     shareH: '1. 把网址分享给学生',
     qrAlt: 'Odyssey Run 网址二维码',
     shareP: '在教室屏幕上显示这个二维码，或把下面的文字复制到 Padlet、Google Classroom 或班级应用里。',
-    shareText: '🏝️ Odyssey Run：回到伊萨卡！\n和奥德修斯一起跑过四座岛屿。无需登录，马上开始！',
+    shareText: '🏝️ Odyssey Run：回到伊萨卡！\n和奥德修斯一起跑过七座岛屿。无需登录，马上开始！',
     shareLabel: '分享文字',
     shareNote: '游戏主页上的二维码按钮也能显示大二维码。',
     cbH: '2. Chromebook：在管理控制台强制安装',
@@ -198,7 +198,7 @@ export const PAGES: Record<string, Text> = {
     eachNote: '安装后游戏会铺满屏幕，浏览器也更少清除长时间未使用网站的记录。',
     wifiH: '5. Wi-Fi 信号弱的教室',
     wifi: [
-      '上课前在每台设备上点一次<b>设置 → 岛屿下载与更新</b>，断网时也能跑完四座岛。',
+      '上课前在每台设备上点一次<b>设置 → 岛屿下载与更新</b>，断网时也能跑完七座岛。',
       '多名学生共用一台设备时，用<b>航海家 → 一次创建编号航海家</b>创建 1号到 30号。学生选自己的编号开始。',
     ],
     wifiNote: '记录不会离开设备。重置设备前，请用 设置 → 导出全班 进行备份。',
@@ -215,7 +215,7 @@ export const PAGES: Record<string, Text> = {
     qrAlt: 'QR-код адреса Odyssey Run',
     shareP:
       'Покажите этот QR-код на экране класса или скопируйте текст ниже в Padlet, Google Classroom или приложение класса.',
-    shareText: '🏝️ Odyssey Run: Путь на Итаку!\nПробеги четыре острова вместе с Одиссеем. Без входа — просто начни!',
+    shareText: '🏝️ Odyssey Run: Путь на Итаку!\nПробеги семь островов вместе с Одиссеем. Без входа — просто начни!',
     shareLabel: 'Текст для отправки',
     shareNote: 'Кнопка QR на главном экране игры тоже показывает большой QR-код.',
     cbH: '2. Chromebook: принудительная установка из консоли администратора',
@@ -241,7 +241,7 @@ export const PAGES: Record<string, Text> = {
       'Установленная игра занимает весь экран, а браузер реже стирает результаты сайта, которым давно не пользовались.',
     wifiH: '5. Если в классе слабый Wi-Fi',
     wifi: [
-      'Перед уроком один раз нажмите на каждом устройстве <b>Настройки → Загрузка и обновление островов</b>: все четыре острова будут работать без интернета.',
+      'Перед уроком один раз нажмите на каждом устройстве <b>Настройки → Загрузка и обновление островов</b>: все семь островов будут работать без интернета.',
       'Если устройство общее, создайте мореходов № 1 — № 30 через <b>Мореходы → Создать нумерованных мореходов сразу</b>. Каждый ученик выбирает свой номер.',
     ],
     wifiNote:

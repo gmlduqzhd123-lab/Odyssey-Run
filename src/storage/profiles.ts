@@ -18,6 +18,9 @@ export interface ProfileBook {
 type Store = Pick<Storage, 'getItem' | 'setItem' | 'removeItem'>;
 export const defaultBook = (): ProfileBook => ({active: MAIN_PROFILE, list: [{id: MAIN_PROFILE, name: '첫 항해사'}]});
 export const profileKey = (id: string) => (id === MAIN_PROFILE ? SAVE_KEY : `${SAVE_KEY}:p:${id}`);
+// Each sailor's course draft, so a shared tablet does not show the last student's course title to the
+// next. The first sailor keeps the key the single shared draft had. Not under ':p:', which lists saves.
+export const makerKey = (id: string) => (id === MAIN_PROFILE ? `${SAVE_KEY}:maker` : `${SAVE_KEY}:maker:${id}`);
 export function cleanName(raw: string) {
   // Control characters and surrounding spaces are dropped; names are always HTML-escaped when shown.
   return Array.from(raw.replace(/[\u0000-\u001f\u007f]/g, '').trim())
@@ -105,6 +108,7 @@ export class Profiles {
     try {
       this.storage?.removeItem(profileKey(id));
       this.storage?.removeItem(profileKey(id) + ':backup');
+      this.storage?.removeItem(makerKey(id));
     } catch {}
     this.save();
   }

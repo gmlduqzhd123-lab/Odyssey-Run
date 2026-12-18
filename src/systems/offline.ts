@@ -2,6 +2,9 @@ import type {StageId} from '../levels/courses';
 // An installed app on a phone is rarely opened afresh: it comes back from the background. It then
 // looks for a new version at most this often, and applies one when nothing is in progress.
 export const RESUME_CHECK_MS = 5 * 60_000;
+// A worker waits as an update only while an older one controls this page. A first install passes
+// through 「waiting」 for a moment on its way to active; that is not a new version to offer.
+const isUpdate = (reg: ServiceWorkerRegistration | null) => !!reg?.waiting && !!navigator.serviceWorker.controller;
 export const resumeAction = (now: number, lastCheck: number, waiting: boolean, busy: boolean) =>
   busy ? 'none' : waiting ? 'apply' : now - lastCheck >= RESUME_CHECK_MS ? 'check' : 'none';
 export class Offline {
@@ -60,7 +63,7 @@ export class Offline {
       if (this.disposed) return;
       const reg = this.registration;
       const watch = () => {
-        this.waiting = !!reg.waiting;
+        this.waiting = isUpdate(reg);
         if (this.waiting && this.applyOnArrival && navigator.serviceWorker.controller && !this.busy()) {
           this.applyOnArrival = false;
           void this.update();
@@ -139,7 +142,7 @@ export class Offline {
       this.bytes = r.bytes;
       this.version = r.version;
       this.available = true;
-      this.waiting = !!this.registration?.waiting;
+      this.waiting = isUpdate(this.registration);
       this.changed();
     } catch {
       this.available = false;

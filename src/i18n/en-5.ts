@@ -1433,4 +1433,11 @@ export const EN_5: Record<string, string> = {
   날개: 'Wings',
   자석: 'Magnet',
   등불: 'Lantern',
+  '점프와 숙이기, 두 가지만으로 장애물을 피해 달리는 게임이에요.':
+    'Just two moves, jump and duck, to dodge obstacles as you run.',
+  '반 학생 모두의 기록을 보는 일이라 선생님 확인이 필요해요.':
+    "This shows every student's records, so a teacher needs to confirm.",
+  '반 학생 모두의 진행 현황을 보거나 내보낼 때도 비밀번호를 물어요.':
+    "It also asks for the PIN to view or export the whole class's progress.",
+  '그림과 링크에 내 이름 넣기': 'Put my name on the picture and link',
 };

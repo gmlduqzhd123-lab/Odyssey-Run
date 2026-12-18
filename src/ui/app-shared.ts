@@ -33,8 +33,8 @@ export const SLOW_KEY = SAVE_KEY + ':slow-device';
 // The class's live mission belongs to the shared device (see class-view LiveMission).
 export const LIVE_KEY = SAVE_KEY + ':live-mission';
 
-// The course being built stays on this device between visits.
-export const MAKER_KEY = SAVE_KEY + ':maker';
+// The course being built stays on this device between visits, one draft per sailor (storage/profiles makerKey).
+export {makerKey} from '../storage/profiles';
 // How long each menu button stays highlighted while switch scanning (ms).
 export const SCAN_STEP = 1600;
 // Logical width of the portrait game strip (4:3): closer than the landscape 960 so the hero and

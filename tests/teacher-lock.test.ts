@@ -38,9 +38,18 @@ test('only actions that delete or replace records need the PIN, and a lesson ope
     'profile-delete-confirm',
     'lock-off',
     'lesson-save',
+    // Every sailor's records on a shared tablet: the class table, its reports and the class backup.
+    'progress',
+    'progress-csv',
+    'quiz-csv',
+    'growth',
+    'report-all',
+    'report:p2',
+    'class-export',
   ])
     assert.ok(guarded(a), a);
-  for (const a of ['start', 'islands', 'settings', 'class-export', 'export', 'contest-open:abc123', 'profile-use:p2'])
+  // A sailor's own record and picking one's own name stay open.
+  for (const a of ['start', 'islands', 'settings', 'export', 'contest-open:abc123', 'profile-use:p2', 'profiles'])
     assert.ok(!guarded(a), a);
   const lock = {...(await makeLock('2468')), lesson: ['beach' as const]};
   assert.ok(lessonOpen(lock, 'beach'));
