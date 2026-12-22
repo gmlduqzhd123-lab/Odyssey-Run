@@ -50,11 +50,27 @@ const SPEECH: Record<string, string> = {
 const PAINTED_TOP: Record<string, number> = {'view-cave': 0.5, 'view-storm': 0.5, 'view-palace': 0.55};
 // Where a painting's lower edge meets the drawn sea, and how far out of focus it is drawn.
 const PAINTED_BASE = 356,
-  SOFTEN = 3.5;
+  SOFTEN = 3.5,
+  BAKED_MAX = 3200;
 // The night route's painted stars would read as collectible starlight: cool them to blue.
 const PAINTED_TINT: Record<string, number> = {'view-night': 0x8f9cc8};
 // The drawing of a run's moving parts loads with the first island, not with the start screen.
 let paint: typeof import('./run-fx') | null = null;
+// Phaser's single-precision matrices leave an image some 0.00003 of a pixel off the grid, and the
+// browser then resamples all of it: a screen-wide layer is always put on whole pixels.
+type Drawn = {
+  renderCanvas(renderer: unknown, image: unknown, camera: {renderRoundPixels: boolean}, parent: unknown): void;
+};
+const onPixels = (images: Phaser.GameObjects.Image[]) =>
+  (images as unknown as Drawn[]).forEach(image => {
+    const draw = image.renderCanvas;
+    image.renderCanvas = (renderer, self, camera, parent) => {
+      const before = camera.renderRoundPixels;
+      camera.renderRoundPixels = true;
+      draw(renderer, self, camera, parent);
+      camera.renderRoundPixels = before;
+    };
+  });
 export class World extends Phaser.Scene {
   private bg: Phaser.GameObjects.Image[][] = [];
   private ground!: Phaser.GameObjects.Graphics;
@@ -131,12 +147,17 @@ export class World extends Phaser.Scene {
   private get view() {
     return this.host.view();
   }
+  // Whole device pixels, so a backdrop layer is copied to the screen instead of being resampled.
+  private whole(n: number) {
+    const d = this.host.density();
+    return Math.round(n * d) / d;
+  }
   private get bgWidth() {
-    return 1600 * Math.max(this.view.height / 540, this.view.width / 1600);
+    return this.whole(1600 * Math.max(this.view.height / 540, this.view.width / 1600));
   }
   // A little taller than the view, so the camera zoomed out in the air never shows an empty band.
   private get bgHeight() {
-    return 540 * Math.max(this.view.height / 540, this.view.width / 1600) + 40;
+    return this.whole(540 * Math.max(this.view.height / 540, this.view.width / 1600) + 40);
   }
   preload() {
     this.load.xhr.timeout = 20000;
@@ -191,6 +212,7 @@ export class World extends Phaser.Scene {
           .setDisplaySize(1600, 540),
       ),
     );
+    onPixels(this.bg.flat());
     this.giant = this.add.image(-100, 440, 'boat').setOrigin(0.5, 1).setAlpha(0.8).setVisible(false);
     this.ground = this.add.graphics();
     this.fx = this.add.graphics();
@@ -387,14 +409,52 @@ export class World extends Phaser.Scene {
   }
   setStage(id: StageId) {
     this.stage = id;
-    this.bg.forEach((pair, i) =>
-      pair.forEach(b => b.setTexture(`${id}-${['sky', 'far', 'mid'][i]}`).setDisplaySize(this.bgWidth, this.bgHeight)),
-    );
-    // The near hills and temples stand level with the course: during a run they step back, so only
-    // what can be touched looks solid. The second copy is mirrored, which hides the seam.
-    this.bg[2].forEach(b => b.setAlpha(this.mode === 'run' ? 0.5 : 1));
+    this.dressBackdrop();
+    // The second copy is mirrored, which hides the seam.
     this.bg.slice(1).forEach(pair => pair[1].setFlipX(true));
     this.groundArt.forEach(s => s.setTexture('terrain-sheet', `ground-${id}`).setVisible(false));
+  }
+  // The near hills and temples stand level with the course: during a run they step back, so only
+  // what can be touched looks solid.
+  private dressBackdrop() {
+    const used = new Set<string>();
+    this.bg.forEach((pair, i) => {
+      const name = `${this.stage}-${['sky', 'far', 'mid'][i]}`,
+        alpha = this.mode === 'run' && i === 2 ? 0.5 : 1,
+        baked = this.mode === 'run' ? this.bakedLayer(name, alpha) : null;
+      if (baked) used.add(baked);
+      pair.forEach(b =>
+        b
+          .setTexture(baked ?? name)
+          .setDisplaySize(this.bgWidth, this.bgHeight)
+          .setAlpha(baked ? 1 : alpha),
+      );
+    });
+    this.baked.forEach(key => {
+      if (!used.has(key)) this.textures.remove(key);
+    });
+    this.baked = used;
+  }
+  private baked = new Set<string>();
+  // A layer drawn once at the size it has on this screen. Shrinking three full-screen layers (one of
+  // them see-through) in every frame took about half of a slow device's time.
+  private bakedLayer(name: string, alpha: number) {
+    const d = this.host.density(),
+      w = Math.round(this.bgWidth * d),
+      h = Math.round(this.bgHeight * d),
+      key = `baked-${name}-${w}x${h}`;
+    if (this.textures.exists(key)) return key;
+    const source = this.textures.get(name).getSourceImage() as HTMLImageElement;
+    // On a large screen the layer is not shrunk: there is nothing to save.
+    if (!this.textures.exists(name) || w >= source.width) return null;
+    const canvas = this.textures.createCanvas(key, w, h),
+      ctx = canvas?.getContext();
+    if (!canvas || !ctx) return null;
+    ctx.imageSmoothingQuality = 'high';
+    ctx.globalAlpha = alpha;
+    ctx.drawImage(source, 0, 0, w, h);
+    canvas.refresh();
+    return key;
   }
   syncDisplay() {
     const d = this.host.density(),
@@ -409,7 +469,7 @@ export class World extends Phaser.Scene {
       .setSize(width, height)
       .setZoom(d * this.zoom)
       .setScroll(this.baseScroll.x, this.baseScroll.y);
-    this.bg.forEach(pair => pair.forEach(b => b.setDisplaySize(this.bgWidth, this.bgHeight)));
+    if (this.bg.length) this.dressBackdrop();
     if (this.label) this.label.setResolution(d);
     if (this.ghostTag) this.ghostTag.setResolution(d);
     if (this.warning) this.warning.setResolution(d);
@@ -429,10 +489,12 @@ export class World extends Phaser.Scene {
   }
   private backgroundScroll(layer: number, position: number) {
     const width = this.bgWidth,
-      offset = ((position % width) + width) % width;
+      offset = this.whole(((position % width) + width) % width);
     this.bg[layer].forEach((image, i) => {
       const x = i * width - offset;
-      image.setPosition(x, -this.view.extraHeight - 20).setVisible(x < this.view.width + 60 && x + width > -60);
+      image
+        .setPosition(x, this.whole(-this.view.extraHeight - 20))
+        .setVisible(x < this.view.width + 60 && x + width > -60);
     });
   }
   showRun(run: Runner) {
@@ -444,6 +506,7 @@ export class World extends Phaser.Scene {
     this.hero.setDisplaySize(66, 88).setRotation(0);
     if (!this.painted.length) {
       this.painted = [0, 1].map(() => this.add.image(0, 0, 'landscape-sheet').setOrigin(0).setVisible(false));
+      onPixels(this.painted);
       // In front of the drawn hills and temples (they no longer show through the painting as pale
       // shapes), behind the course: the course and its hazards stay in front.
       this.painted.forEach(p => this.children.moveAbove(p, this.bg[2][1]));
@@ -687,12 +750,12 @@ export class World extends Phaser.Scene {
         return;
       }
       const scale = Math.max(190 / f.height, (this.view.width * 1.35) / f.width),
-        w = f.width * scale,
-        h = f.height * scale,
-        soft = this.softPainting(view, f);
+        w = this.whole(f.width * scale),
+        h = this.whole(f.height * scale),
+        soft = this.softPainting(view, f, w, h);
       (soft ? img.setTexture(soft) : img.setTexture(sheet, name))
         .setDisplaySize(w, h)
-        .setPosition(-progress * (w - this.view.width), PAINTED_BASE - h)
+        .setPosition(this.whole(-progress * (w - this.view.width)), this.whole(PAINTED_BASE - h))
         .setAlpha(alpha)
         .setTint(PAINTED_TINT[view] ?? 0xffffff)
         .setVisible(true);
@@ -751,8 +814,27 @@ export class World extends Phaser.Scene {
       .setDisplaySize((o.w * w) / source.width, (o.h * h) / source.height);
   }
   // A copy of a painting whose top and bottom fade out, made once per painting: the panel melts
-  // into the sky above and the sea below instead of ending in straight lines.
-  private softPainting(view: ViewId, f: Phaser.Textures.Frame) {
+  // into the sky above and the sea below instead of ending in straight lines. It is kept at the size
+  // it has on this screen (up to BAKED_MAX), so it is not enlarged again in every frame.
+  private softPainting(view: ViewId, f: Phaser.Textures.Frame, width: number, height: number) {
+    const base = this.softPanel(view, f),
+      d = this.host.density(),
+      w = Math.round(width * d),
+      h = Math.round(height * d),
+      key = `${base}-sized`;
+    if (!base || w > BAKED_MAX) return base;
+    const old = this.textures.exists(key) ? this.textures.get(key).getSourceImage() : null;
+    if (old?.width === w && old.height === h) return key;
+    if (old) this.textures.remove(key);
+    const canvas = this.textures.createCanvas(key, w, h),
+      ctx = canvas?.getContext();
+    if (!canvas || !ctx) return base;
+    ctx.imageSmoothingQuality = 'high';
+    ctx.drawImage(this.textures.get(base).getSourceImage() as HTMLCanvasElement, 0, 0, w, h);
+    canvas.refresh();
+    return key;
+  }
+  private softPanel(view: ViewId, f: Phaser.Textures.Frame) {
     const key = 'painted-soft-' + view;
     if (this.textures.exists(key)) return key;
     const w = f.cutWidth,
