@@ -466,7 +466,10 @@ test('expansion leaves score/save v1 compatible; six monsters and all eight item
   const kinds = new Set<string>();
   for (const id of STAGES) {
     const c = COURSES[id];
-    assert.equal(c.enemies.length, id === 'cave' ? 9 : id === 'strait' ? 5 : 7);
+    // Seven of the first plan (two baits more in the cave, two whirlpools instead on the strait) and
+    // the later islands' own.
+    const more = {beach: 0, cave: 2, wind: 0, circe: 1, sea: 4, strait: 2, palace: 5}[id];
+    assert.equal(c.enemies.length, 7 + more);
     // 100 stars, 3 maps, one each of the seven power-ups and two compasses (checkpoints); Circe's moly.
     assert.equal(c.items.length, id === 'circe' ? 113 : 111);
     for (const e of c.enemies) {

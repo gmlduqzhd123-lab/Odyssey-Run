@@ -19,7 +19,8 @@ import {ENEMY_TYPES} from '../levels/enemies';
 import {heroPose, itemPose, enemyPose, obstaclePose} from '../rendering/poses';
 import {HOME_FILES, GAME_FILES, backgroundFiles} from '../assets/loading';
 import {GATE_O, GATE_X, gateStatement} from '../levels/play-extras';
-import {drawAdventure, drawChase, drawMoves, drawScenery, drawSpeed, drawWeather, type FxLayers} from './run-fx';
+import type {FxLayers} from './run-fx';
+import {CHASERS} from '../levels/play-dynamics';
 // Phaser measures text with '|MÉqgy'; without the É the accented-letter font file is not
 // fetched for Korean and English players.
 const TEST_STRING = '|Mqgy';
@@ -35,6 +36,8 @@ export interface SceneHost {
   ghost(): {x: number; friend: boolean} | null;
   // How far the run is between its last two steps (0 to 1), to draw smoothly in between.
   blend?(): number;
+  // The player uses the on-screen buttons (captions name them instead of keys).
+  touch?(): boolean;
 }
 // What the hero says at a few moments of a run.
 const SPEECH: Record<string, string> = {
@@ -45,8 +48,29 @@ const SPEECH: Record<string, string> = {
   revive: '고마워!',
 };
 const PAINTED_TOP: Record<string, number> = {'view-cave': 0.5, 'view-storm': 0.5, 'view-palace': 0.55};
+// Where a painting's lower edge meets the drawn sea, and how far out of focus it is drawn.
+const PAINTED_BASE = 356,
+  SOFTEN = 3.5,
+  BAKED_MAX = 3200;
 // The night route's painted stars would read as collectible starlight: cool them to blue.
 const PAINTED_TINT: Record<string, number> = {'view-night': 0x8f9cc8};
+// The drawing of a run's moving parts loads with the first island, not with the start screen.
+let paint: typeof import('./run-fx') | null = null;
+// Phaser's single-precision matrices leave an image some 0.00003 of a pixel off the grid, and the
+// browser then resamples all of it: a screen-wide layer is always put on whole pixels.
+type Drawn = {
+  renderCanvas(renderer: unknown, image: unknown, camera: {renderRoundPixels: boolean}, parent: unknown): void;
+};
+const onPixels = (images: Phaser.GameObjects.Image[]) =>
+  (images as unknown as Drawn[]).forEach(image => {
+    const draw = image.renderCanvas;
+    image.renderCanvas = (renderer, self, camera, parent) => {
+      const before = camera.renderRoundPixels;
+      camera.renderRoundPixels = true;
+      draw(renderer, self, camera, parent);
+      camera.renderRoundPixels = before;
+    };
+  });
 export class World extends Phaser.Scene {
   private bg: Phaser.GameObjects.Image[][] = [];
   private ground!: Phaser.GameObjects.Graphics;
@@ -58,6 +82,7 @@ export class World extends Phaser.Scene {
   private ghostTag!: Phaser.GameObjects.Text;
   private boat!: Phaser.GameObjects.Image;
   private giant!: Phaser.GameObjects.Image;
+  private chaser: Phaser.GameObjects.Image | null = null;
   private obstacles: Phaser.GameObjects.Image[] = [];
   private items: Phaser.GameObjects.Image[] = [];
   private platforms: Phaser.GameObjects.Image[] = [];
@@ -102,6 +127,9 @@ export class World extends Phaser.Scene {
   }
   private speechLife = 0;
   private said = new Set<string>();
+  // Danger signs: the kinds already named in this run, and whether each danger's sign names it.
+  private met = new Set<string>();
+  private signs = new Map<string, boolean>();
   private cue!: Phaser.GameObjects.Text;
   // Photo mode: the hero drawn in a chosen pose over the paused course (null while playing).
   private posed: 'run' | 'jump' | 'crouch' | 'cheer' | null = null;
@@ -119,12 +147,17 @@ export class World extends Phaser.Scene {
   private get view() {
     return this.host.view();
   }
+  // Whole device pixels, so a backdrop layer is copied to the screen instead of being resampled.
+  private whole(n: number) {
+    const d = this.host.density();
+    return Math.round(n * d) / d;
+  }
   private get bgWidth() {
-    return 1600 * Math.max(this.view.height / 540, this.view.width / 1600);
+    return this.whole(1600 * Math.max(this.view.height / 540, this.view.width / 1600));
   }
   // A little taller than the view, so the camera zoomed out in the air never shows an empty band.
   private get bgHeight() {
-    return 540 * Math.max(this.view.height / 540, this.view.width / 1600) + 40;
+    return this.whole(540 * Math.max(this.view.height / 540, this.view.width / 1600) + 40);
   }
   preload() {
     this.load.xhr.timeout = 20000;
@@ -179,6 +212,7 @@ export class World extends Phaser.Scene {
           .setDisplaySize(1600, 540),
       ),
     );
+    onPixels(this.bg.flat());
     this.giant = this.add.image(-100, 440, 'boat').setOrigin(0.5, 1).setAlpha(0.8).setVisible(false);
     this.ground = this.add.graphics();
     this.fx = this.add.graphics();
@@ -219,9 +253,8 @@ export class World extends Phaser.Scene {
         fontFamily: "'Odyssey UI', sans-serif",
         testString: TEST_STRING,
         fontSize: '17px',
-        color: '#f8e8bd',
-        stroke: '#20394b',
-        strokeThickness: 4,
+        fontStyle: 'bold',
+        color: '#fff6dc',
         resolution: this.host.density(),
       })
       .setOrigin(0.5)
@@ -254,6 +287,7 @@ export class World extends Phaser.Scene {
     this.host.loaded();
   }
   async prepare(stage: StageId, onProgress: (n: number) => void = () => {}): Promise<void> {
+    paint ??= await import('./run-fx');
     if (this.preparing) {
       // A failed earlier request must not fail this one; it retries with its own files.
       await this.preparing.catch(() => {});
@@ -375,10 +409,52 @@ export class World extends Phaser.Scene {
   }
   setStage(id: StageId) {
     this.stage = id;
-    this.bg.forEach((pair, i) =>
-      pair.forEach(b => b.setTexture(`${id}-${['sky', 'far', 'mid'][i]}`).setDisplaySize(this.bgWidth, this.bgHeight)),
-    );
+    this.dressBackdrop();
+    // The second copy is mirrored, which hides the seam.
+    this.bg.slice(1).forEach(pair => pair[1].setFlipX(true));
     this.groundArt.forEach(s => s.setTexture('terrain-sheet', `ground-${id}`).setVisible(false));
+  }
+  // The near hills and temples stand level with the course: during a run they step back, so only
+  // what can be touched looks solid.
+  private dressBackdrop() {
+    const used = new Set<string>();
+    this.bg.forEach((pair, i) => {
+      const name = `${this.stage}-${['sky', 'far', 'mid'][i]}`,
+        alpha = this.mode === 'run' && i === 2 ? 0.5 : 1,
+        baked = this.mode === 'run' ? this.bakedLayer(name, alpha) : null;
+      if (baked) used.add(baked);
+      pair.forEach(b =>
+        b
+          .setTexture(baked ?? name)
+          .setDisplaySize(this.bgWidth, this.bgHeight)
+          .setAlpha(baked ? 1 : alpha),
+      );
+    });
+    this.baked.forEach(key => {
+      if (!used.has(key)) this.textures.remove(key);
+    });
+    this.baked = used;
+  }
+  private baked = new Set<string>();
+  // A layer drawn once at the size it has on this screen. Shrinking three full-screen layers (one of
+  // them see-through) in every frame took about half of a slow device's time.
+  private bakedLayer(name: string, alpha: number) {
+    const d = this.host.density(),
+      w = Math.round(this.bgWidth * d),
+      h = Math.round(this.bgHeight * d),
+      key = `baked-${name}-${w}x${h}`;
+    if (this.textures.exists(key)) return key;
+    const source = this.textures.get(name).getSourceImage() as HTMLImageElement;
+    // On a large screen the layer is not shrunk: there is nothing to save.
+    if (!this.textures.exists(name) || w >= source.width) return null;
+    const canvas = this.textures.createCanvas(key, w, h),
+      ctx = canvas?.getContext();
+    if (!canvas || !ctx) return null;
+    ctx.imageSmoothingQuality = 'high';
+    ctx.globalAlpha = alpha;
+    ctx.drawImage(source, 0, 0, w, h);
+    canvas.refresh();
+    return key;
   }
   syncDisplay() {
     const d = this.host.density(),
@@ -393,7 +469,7 @@ export class World extends Phaser.Scene {
       .setSize(width, height)
       .setZoom(d * this.zoom)
       .setScroll(this.baseScroll.x, this.baseScroll.y);
-    this.bg.forEach(pair => pair.forEach(b => b.setDisplaySize(this.bgWidth, this.bgHeight)));
+    if (this.bg.length) this.dressBackdrop();
     if (this.label) this.label.setResolution(d);
     if (this.ghostTag) this.ghostTag.setResolution(d);
     if (this.warning) this.warning.setResolution(d);
@@ -413,10 +489,12 @@ export class World extends Phaser.Scene {
   }
   private backgroundScroll(layer: number, position: number) {
     const width = this.bgWidth,
-      offset = ((position % width) + width) % width;
+      offset = this.whole(((position % width) + width) % width);
     this.bg[layer].forEach((image, i) => {
       const x = i * width - offset;
-      image.setPosition(x, -this.view.extraHeight - 20).setVisible(x < this.view.width + 60 && x + width > -60);
+      image
+        .setPosition(x, this.whole(-this.view.extraHeight - 20))
+        .setVisible(x < this.view.width + 60 && x + width > -60);
     });
   }
   showRun(run: Runner) {
@@ -428,12 +506,19 @@ export class World extends Phaser.Scene {
     this.hero.setDisplaySize(66, 88).setRotation(0);
     if (!this.painted.length) {
       this.painted = [0, 1].map(() => this.add.image(0, 0, 'landscape-sheet').setOrigin(0).setVisible(false));
+      onPixels(this.painted);
       // In front of the drawn hills and temples (they no longer show through the painting as pale
       // shapes), behind the course: the course and its hazards stay in front.
       this.painted.forEach(p => this.children.moveAbove(p, this.bg[2][1]));
       this.children.moveAbove(this.painted[1], this.painted[0]);
     }
-    decorFor(run.course).forEach(d => {
+    this.children.moveAbove(this.giant, this.painted[1]);
+    decorFor(run.course, [
+      ...run.springs,
+      ...run.ropes,
+      ...run.adventure.stories.map(t => t.x),
+      ...(run.gate ? [run.gate.x] : []),
+    ]).forEach(d => {
       const f = SCENERY_ART.frames[d.frame],
         w = (f.w / f.h) * d.h;
       this.decor.push({
@@ -441,8 +526,7 @@ export class World extends Phaser.Scene {
           .image(d.x, C.ground + 3, 'scenery', d.frame)
           .setOrigin(0, 1)
           .setDisplaySize(w, d.h)
-          .setAlpha(0.85)
-          .setTint(0xcfcac0),
+          .setAlpha(0.72),
         x: d.x,
         w,
       });
@@ -451,10 +535,7 @@ export class World extends Phaser.Scene {
       this.obstacles.push(
         o.kind === 'spikes'
           ? this.add.image(o.x, o.y, 'scenery', 'spikes').setOrigin(0).setDisplaySize(o.w, o.h)
-          : this.add
-              .image(o.x, o.y, o.kind === 'falling' ? 'rock' : o.kind)
-              .setOrigin(0)
-              .setDisplaySize(o.w, o.h),
+          : this.outlined(o.kind === 'falling' ? 'rock' : o.kind, o),
       );
     });
     run.course.items.forEach(i => {
@@ -501,6 +582,8 @@ export class World extends Phaser.Scene {
       this.chest = this.add.image(run.treasure.x, run.treasure.y, 'chest').setOrigin(0).setDepth(6);
     this.photo(null);
     this.said.clear();
+    this.met.clear();
+    this.signs.clear();
     this.speechLife = 0;
     this.speech.setText('');
     this.flash = this.land = 0;
@@ -532,6 +615,8 @@ export class World extends Phaser.Scene {
     this.bursts = [];
     this.chest?.destroy();
     this.chest = null;
+    this.chaser?.destroy();
+    this.chaser = null;
   }
   feedback(kind: string, x: number, y: number, message?: string) {
     // A hit flashes the screen for a blink (never with reduced motion).
@@ -594,6 +679,7 @@ export class World extends Phaser.Scene {
             'chase-start',
             'chase',
             'revive',
+            'streak',
             'overtake',
           ].includes(kind)
             ? message || words[kind] || '새로운 발견!'
@@ -603,7 +689,7 @@ export class World extends Phaser.Scene {
           fontFamily: "'Odyssey UI', sans-serif",
           testString: TEST_STRING,
           fontStyle: 'bold',
-          fontSize: '18px',
+          fontSize: `${this.textSize(18, 15, 24)}px`,
           color:
             kind === 'hurt' || kind === 'mission-fail' || (kind === 'gate' && message?.startsWith('아쉬워요'))
               ? this.host.cosmetics().colorSafe
@@ -654,18 +740,22 @@ export class World extends Phaser.Scene {
     const [own, harbor] = this.painted;
     if (!own) return;
     const place = (img: Phaser.GameObjects.Image, view: ViewId, progress: number, alpha: number) => {
-      const f = this.textures.getFrame('landscape-sheet', 'painted-' + view);
+      // Each panel's frame sits on its own sheet (the strait's is not on the landscape sheet); asking
+      // the wrong sheet quietly gives that sheet's first panel, the beach.
+      const sheet = REGIONS[view].sheet,
+        name = 'painted-' + view,
+        f = this.textures.get(sheet).has(name) ? this.textures.getFrame(sheet, name) : null;
       if (!f || alpha <= 0) {
         img.setVisible(false);
         return;
       }
-      const scale = Math.max(190 / f.height, (this.view.width * 1.2) / f.width),
-        w = f.width * scale,
-        h = f.height * scale,
-        soft = this.softPainting(view, f);
-      (soft ? img.setTexture(soft) : img.setTexture('landscape-sheet', 'painted-' + view))
+      const scale = Math.max(190 / f.height, (this.view.width * 1.35) / f.width),
+        w = this.whole(f.width * scale),
+        h = this.whole(f.height * scale),
+        soft = this.softPainting(view, f, w, h);
+      (soft ? img.setTexture(soft) : img.setTexture(sheet, name))
         .setDisplaySize(w, h)
-        .setPosition(-progress * (w - this.view.width), 330 - h)
+        .setPosition(this.whole(-progress * (w - this.view.width)), this.whole(PAINTED_BASE - h))
         .setAlpha(alpha)
         .setTint(PAINTED_TINT[view] ?? 0xffffff)
         .setVisible(true);
@@ -675,9 +765,76 @@ export class World extends Phaser.Scene {
     place(own, r.scenery, progress, 0.85 * (1 - mix));
     place(harbor, 'view-ithaca', reduced ? 0.6 : 0.4 + 0.3 * mix, 0.85 * mix);
   }
+  // Something comes up behind the hero during the chase, closer with each hit. The cave's giant is
+  // the one already following; the others are drawn once (see run-art).
+  private drawChaser(r: Runner, rt: number, reduced: boolean) {
+    const on = r.chasing && !this.posed,
+      kind = CHASERS[r.stage].texture;
+    paint?.drawChase(this.layers, r);
+    if (!on || kind === 'giant' || !paint) {
+      this.chaser?.setVisible(false);
+      return;
+    }
+    const key = paint!.chaserTexture(this, kind);
+    this.chaser ??= this.add.image(0, 0, key).setOrigin(1, 1).setDepth(this.hero.depth);
+    this.children.moveBelow(this.chaser, this.hero);
+    const near = Math.min(2, r.chaseHits),
+      bob = reduced ? 0 : Math.sin(rt * 5) * 6;
+    this.chaser
+      .setTexture(key)
+      .setDisplaySize(230, 210 + (reduced ? 0 : Math.sin(rt * 3.4) * 7))
+      .setPosition(this.view.heroX - 92 + near * 22 + bob, C.ground + 6)
+      .setVisible(true);
+  }
+  // An obstacle with a dark line around it, so it stands out from the painted columns and walls.
+  private outlined(key: string, o: {x: number; y: number; w: number; h: number}) {
+    const line = 3,
+      name = 'outlined-' + key,
+      source = this.textures.get(key).getSourceImage() as HTMLCanvasElement,
+      px = Math.ceil((line * source.width) / o.w),
+      py = Math.ceil((line * source.height) / o.h),
+      w = source.width + px * 2,
+      h = source.height + py * 2;
+    if (!this.textures.exists(name)) {
+      const canvas = this.textures.createCanvas(name, w, h),
+        ctx = canvas?.getContext();
+      if (!canvas || !ctx) return this.add.image(o.x, o.y, key).setOrigin(0).setDisplaySize(o.w, o.h);
+      for (let k = 0; k < 16; k++)
+        ctx.drawImage(source, px + px * Math.cos((k * Math.PI) / 8), py + py * Math.sin((k * Math.PI) / 8));
+      ctx.globalCompositeOperation = 'source-in';
+      ctx.fillStyle = '#22313b';
+      ctx.fillRect(0, 0, w, h);
+      ctx.globalCompositeOperation = 'source-over';
+      ctx.drawImage(source, px, py);
+      canvas.refresh();
+    }
+    return this.add
+      .image(o.x, o.y, name)
+      .setOrigin(px / w, py / h)
+      .setDisplaySize((o.w * w) / source.width, (o.h * h) / source.height);
+  }
   // A copy of a painting whose top and bottom fade out, made once per painting: the panel melts
-  // into the sky above and the sea below instead of ending in straight lines.
-  private softPainting(view: ViewId, f: Phaser.Textures.Frame) {
+  // into the sky above and the sea below instead of ending in straight lines. It is kept at the size
+  // it has on this screen (up to BAKED_MAX), so it is not enlarged again in every frame.
+  private softPainting(view: ViewId, f: Phaser.Textures.Frame, width: number, height: number) {
+    const base = this.softPanel(view, f),
+      d = this.host.density(),
+      w = Math.round(width * d),
+      h = Math.round(height * d),
+      key = `${base}-sized`;
+    if (!base || w > BAKED_MAX) return base;
+    const old = this.textures.exists(key) ? this.textures.get(key).getSourceImage() : null;
+    if (old?.width === w && old.height === h) return key;
+    if (old) this.textures.remove(key);
+    const canvas = this.textures.createCanvas(key, w, h),
+      ctx = canvas?.getContext();
+    if (!canvas || !ctx) return base;
+    ctx.imageSmoothingQuality = 'high';
+    ctx.drawImage(this.textures.get(base).getSourceImage() as HTMLCanvasElement, 0, 0, w, h);
+    canvas.refresh();
+    return key;
+  }
+  private softPanel(view: ViewId, f: Phaser.Textures.Frame) {
     const key = 'painted-soft-' + view;
     if (this.textures.exists(key)) return key;
     const w = f.cutWidth,
@@ -685,7 +842,20 @@ export class World extends Phaser.Scene {
       canvas = this.textures.createCanvas(key, w, h),
       ctx = canvas?.getContext();
     if (!canvas || !ctx) return null;
-    ctx.drawImage(f.source.image as CanvasImageSource, f.cutX, f.cutY, w, h, 0, 0, w, h);
+    // Out of focus and a little hazy: painted roofs, columns and floating rocks must not look like
+    // something to stand on. (Drawn small and back up: canvas filters are missing in older Safari.)
+    const small = document.createElement('canvas');
+    small.width = Math.round(w / SOFTEN);
+    small.height = Math.round(h / SOFTEN);
+    const blur = small.getContext('2d');
+    if (blur) {
+      blur.imageSmoothingQuality = 'high';
+      blur.drawImage(f.source.image as CanvasImageSource, f.cutX, f.cutY, w, h, 0, 0, small.width, small.height);
+      ctx.imageSmoothingQuality = 'high';
+      ctx.drawImage(small, 0, 0, w, h);
+    } else ctx.drawImage(f.source.image as CanvasImageSource, f.cutX, f.cutY, w, h, 0, 0, w, h);
+    ctx.fillStyle = view === 'view-cave' ? 'rgba(58,68,88,.28)' : 'rgba(206,222,230,.26)';
+    ctx.fillRect(0, 0, w, h);
     ctx.globalCompositeOperation = 'destination-in';
     const fade = ctx.createLinearGradient(0, 0, 0, h);
     fade.addColorStop(0, 'rgba(0,0,0,0)');
@@ -708,9 +878,11 @@ export class World extends Phaser.Scene {
     const cam = rx - this.view.heroX;
     const dark = this.stage === 'cave';
     const reduced = this.host.reduced();
+    // Only the far layers move, and slowly (nothing big slides past the eyes); still with reduced motion.
+    const far = reduced ? 0 : Math.max(0, rx);
     this.backgroundScroll(0, 310);
-    this.backgroundScroll(1, 100);
-    this.backgroundScroll(2, 0);
+    this.backgroundScroll(1, 100 + far * DISPLAY.farParallax);
+    this.backgroundScroll(2, far * DISPLAY.nearParallax);
     this.drawPainted(r, reduced);
     const g = this.ground;
     g.clear();
@@ -827,44 +999,6 @@ export class World extends Phaser.Scene {
         .setPosition(e.projectile.x - cam, e.projectile.y)
         .setVisible(e.projectile.active && x > -200 && x < this.view.width + 90);
     });
-    const incoming = r.enemyStates
-        .filter(e => e.warning && !e.defeated && e.x + e.w > r.x - 32)
-        .sort((a, b) => a.x - b.x)[0],
-      hazard = r.course.obstacles
-        .filter(o => o.role === 'hazard' && o.x - r.x <= 700 && o.x + o.w > r.x - 32)
-        .sort((a, b) => a.x - b.x)[0];
-    const hazardFirst = hazard && (!incoming || hazard.x < incoming.x);
-    this.warning
-      .setX(this.view.width * 0.615)
-      .setText(
-        translate(
-          hazardFirst
-            ? hazard.kind === 'hand'
-              ? '! 거인의 손 · 숙이기'
-              : hazard.kind === 'pounder'
-                ? '! 내려치는 기둥 · 숙이기'
-                : hazard.kind === 'falling'
-                  ? '! 낙석 · 점프'
-                  : hazard.kind === 'spikes'
-                    ? '! 가시 함정 · 점프'
-                    : '! 위험 장애물 · 점프'
-            : incoming
-              ? incoming.repelled
-                ? '등불이 지켜 주고 있어요'
-                : `! ${ENEMY_TYPES[incoming.kind].name} · ${ENEMY_TYPES[incoming.kind].hint}`
-              : r.course.platforms.some(p => p.crumble && p.x - r.x <= 600 && p.x + p.w > r.x)
-                ? '! 무너지는 다리 · 점프로 건너기'
-                : r.course.currents?.some(z => z.x - r.x <= 600 && z.x + z.w > r.x)
-                  ? '! 카리브디스의 소용돌이 · 점프로 건너기'
-                  : r.course.platforms.some(p => p.lift && p.x - r.x <= 600 && p.x + p.w > r.x)
-                    ? '! 오르내리는 발판 · 낮을 때 올라타거나 점프'
-                    : r.course.spells?.some(z => z.x - r.x <= 600 && z.x + z.w > r.x)
-                      ? r.moly > 0
-                        ? `몰리 약초가 지켜 주고 있어요 · ${Math.ceil(r.moly)}초`
-                        : '! 키르케의 마법 · 2단 점프 봉인'
-                      : '',
-        ),
-      );
     const fx = this.fx;
     fx.clear();
     // A low gate hangs from two chains, so it reads as something to duck under rather than a wall
@@ -939,13 +1073,9 @@ export class World extends Phaser.Scene {
     r.course.obstacles
       .filter(o => o.role === 'hazard' && o.x - r.x <= 700 && o.x + o.w > r.x - 32)
       .forEach(o => {
-        const x = o.x - cam + o.w / 2;
-        // Colour-safe: a blue glow and a yellow sign instead of orange on orange.
+        // Colour-safe: a blue glow instead of an orange one.
         const safe = this.host.cosmetics().colorSafe;
         fx.fillStyle(safe ? 0x2f6fd0 : 0xe8b04d, safe ? 0.22 : 0.18).fillRect(o.x - cam - 8, 340, o.w + 16, 100);
-        fx.fillStyle(safe ? 0xffd500 : 0xeab758).fillTriangle(x, 300, x - 12, 322, x + 12, 322);
-        fx.lineStyle(2, 0x624c32, 1).lineBetween(x, 305, x, 312);
-        fx.fillStyle(0x624c32).fillCircle(x, 317, 1.5);
       });
     // Hazard marks: black-and-yellow striped frames around every hazard and active monster.
     if (this.host.cosmetics().hazardMarks) {
@@ -970,22 +1100,14 @@ export class World extends Phaser.Scene {
           frame(e.x - cam, e.y, e.w, e.h);
       });
     }
-    const bigWarning = this.host.cosmetics().hazardMarks ? '24px' : '17px';
-    if (this.warning.style.fontSize !== bigWarning) this.warning.setFontSize(bigWarning);
-    r.enemyStates.forEach(e => {
-      if (!e.warning || e.defeated || e.repelled) return;
-      const x = e.x - cam + e.w / 2;
-      if (x < 50 || x > this.view.width - 30) return;
-      fx.fillStyle(0xe8be72, 0.7).fillTriangle(x, 300, x - 6, 310, x + 6, 310);
-    });
     this.drawKinds(r, cam, rt, reduced);
-    drawAdventure(this.layers, r, cam, reduced);
+    paint?.drawAdventure(this.layers, r, cam, reduced);
     this.drawExtras(r, cam, rt);
-    drawMoves(this.layers, r, cam, rt, ry);
-    drawWeather(this.layers, r, reduced);
-    drawSpeed(this.layers, r, rt, reduced);
-    drawScenery(this.layers, r, rt, reduced);
-    drawChase(this.layers, r, rt, ry, reduced);
+    paint?.drawMoves(this.layers, r, cam, rt, ry);
+    paint?.drawWeather(this.layers, r, reduced);
+    paint?.drawSpeed(this.layers, r, rt, reduced);
+    paint?.drawScenery(this.layers, r, rt, reduced);
+    this.drawChaser(r, rt, reduced);
     this.drawGhost(r, cam);
     this.drawHero(r, ry, reduced);
     this.drawCostume(
@@ -1035,7 +1157,13 @@ export class World extends Phaser.Scene {
     }
     this.giant
       .setVisible(this.stage === 'cave')
-      .setPosition(this.view.heroX - 192 + (r.hp <= 0 ? 140 : r.hp === 3 ? -45 : r.hp === 2 ? 15 : 63), 440)
+      .setPosition(
+        this.view.heroX -
+          192 +
+          (r.hp <= 0 ? 140 : r.hp === 3 ? -45 : r.hp === 2 ? 15 : 63) +
+          (r.chasing ? 70 + (reduced ? 0 : Math.sin(rt * 5) * 6) : 0),
+        440,
+      )
       .setDisplaySize(170, 230);
     // Pick the final caption first: Text.setText re-renders whenever the value changes.
     let caption = '',
@@ -1049,8 +1177,12 @@ export class World extends Phaser.Scene {
           : this.stage === 'wind'
             ? '↑ 바람길에서 가볍게 뛰어 보세요'
             : r.x < 2100
-              ? 'Space / ↑ · 점프, 한 번 더 누르면 2단 점프'
-              : '↓ 꾹 누르기 · 숙이기';
+              ? this.host.touch?.()
+                ? '「점프」 버튼 · 한 번 더 누르면 2단 점프'
+                : 'Space / ↑ · 점프, 한 번 더 누르면 2단 점프'
+              : this.host.touch?.()
+                ? '「숙이기」 버튼 꾹 · 낮은 곳 지나기'
+                : '↓ 꾹 누르기 · 숙이기';
     } else if (r.x > 22400 && r.course.mode !== 'endless') {
       captionX = 650;
       caption = this.stage === STAGES.at(-1) ? '이타카 항구가 보여요!' : '도착 항구가 보여요!';
@@ -1081,7 +1213,7 @@ export class World extends Phaser.Scene {
     if (gate && r.gateSaid === null && r.x < gate.x) {
       const g = gateStatement(gate),
         // A longer statement shows sooner: about 2.5 s plus a second per 9 letters (4.7–8 s at full speed).
-        lead = Math.min(2600, Math.max(1500, C.speed * (2.5 + (g.question.length + g.option.length) / 9)));
+        lead = Math.min(gate.lead, Math.max(1500, C.speed * (2.5 + (g.question.length + g.option.length) / 9)));
       if (r.x >= gate.x - lead) {
         captionX = 560;
         caption = `O/X · ${g.question} → ${g.option}\nO라면 점프해서 ⭕, X라면 그대로 달려 ❌`;
@@ -1111,11 +1243,151 @@ export class World extends Phaser.Scene {
       if (this.quiz)
         band.lineStyle(2, 0xf3d58b, 0.75).strokeRoundedRect(b.x - 14, b.y - 6, b.width + 28, b.height + 12, 12);
     }
+    this.bursts.forEach(({text}) => {
+      if (text.text)
+        band
+          .fillStyle(0x163042, 0.5 * text.alpha)
+          .fillRoundedRect(
+            text.x - text.width / 2 - 12,
+            text.y - text.height / 2 - 4,
+            text.width + 24,
+            text.height + 8,
+            10,
+          );
+    });
+    this.drawWarning(r, cam, rx, ry, band);
     this.burstY = caption ? Math.min(180, captionY - this.label.height / 2 - 30) : 180;
     if (!this.quiz && this.held && !this.bursts.length) {
       const h = this.held;
       this.held = null;
       this.feedback(h.kind, h.x, h.y, h.message);
+    }
+  }
+  // Text drawn on the canvas shrinks with the view: at least this many screen pixels on a phone.
+  private textSize(size: number, screen: number, most: number) {
+    return Math.round(Math.max(size, Math.min(most, screen / this.view.scale)));
+  }
+  // What to do about the next danger, on a sign right above it: 「↑ 점프!」 or 「↓ 숙여요!」. The first
+  // time a kind comes up in a run the sign also names it (and a boss's attacks are always named).
+  private drawWarning(r: Runner, cam: number, rx: number, ry: number, band: Phaser.GameObjects.Graphics) {
+    const near = (x: number, w: number, reach: number) => x - r.x <= reach && x + w > r.x - 32,
+      list: {
+        id: string;
+        kind: string;
+        x: number;
+        w: number;
+        top: number;
+        full: string;
+        act: 'jump' | 'jump2' | 'duck';
+      }[] = [];
+    r.enemyStates.forEach(e => {
+      if (!e.warning || e.defeated || e.repelled || e.x + e.w <= r.x - 32) return;
+      const {name, hint} = ENEMY_TYPES[e.kind];
+      list.push({
+        id: e.id,
+        kind: e.kind,
+        x: e.x,
+        w: e.w,
+        // Above the red 「!」 badge.
+        top: Math.min(e.y, C.ground - ENEMY_TYPES[e.kind].h) - 34,
+        full: `! ${name} · ${hint}`,
+        act: hint.includes('숙') ? 'duck' : hint.includes('2') ? 'jump2' : 'jump',
+      });
+    });
+    r.course.obstacles.forEach(o => {
+      if (o.role !== 'hazard' || !near(o.x, o.w, 700)) return;
+      const text: Partial<Record<typeof o.kind, string>> = {
+        hand: '! 거인의 손 · 숙이기',
+        pounder: '! 내려치는 기둥 · 숙이기',
+        falling: '! 낙석 · 점프',
+        spikes: '! 가시 함정 · 점프',
+      };
+      list.push({
+        id: o.id,
+        kind: o.kind,
+        // The column fills the space above its own foot: its sign stands just before it.
+        x: o.kind === 'pounder' ? o.x - 110 : o.x,
+        w: o.kind === 'pounder' ? 60 : o.w,
+        top: o.kind === 'pounder' || o.kind === 'falling' ? 312 : o.y - 16,
+        full: text[o.kind] ?? '! 위험 장애물 · 점프',
+        act: isCeiling(o.kind) ? 'duck' : 'jump',
+      });
+    });
+    r.course.gaps.forEach(g => {
+      if (!near(g.x, g.w, 600)) return;
+      const plank = r.course.platforms.find(p => p.x < g.x + g.w && p.x + p.w > g.x && p.y === C.ground),
+        full = plank?.crumble
+          ? '! 무너지는 다리 · 점프로 건너기'
+          : plank?.lift
+            ? '! 오르내리는 발판 · 낮을 때 올라타거나 점프'
+            : '! 낭떠러지 · 점프';
+      // A seesaw is walked over: no order to jump.
+      if (!plank?.seesaw)
+        list.push({
+          id: `gap-${g.x}`,
+          kind: plank?.crumble ? 'crumble' : plank?.lift ? 'lift' : 'gap',
+          x: g.x,
+          w: g.w,
+          top: 372,
+          full,
+          act: 'jump',
+        });
+    });
+    r.course.currents?.forEach(z => {
+      if (near(z.x, z.w, 600))
+        list.push({
+          id: `current-${z.x}`,
+          kind: 'current',
+          x: z.x,
+          w: z.w,
+          top: 392,
+          full: '! 카리브디스의 소용돌이 · 점프로 건너기',
+          act: 'jump',
+        });
+    });
+    const next = list.sort((a, b) => a.x - b.x)[0];
+    let text = '',
+      x = this.view.heroX,
+      y = ry - (r.sliding ? 70 : 132),
+      color = 0x163042;
+    if (next) {
+      // The sign keeps its wording while the same danger comes closer.
+      if (!this.signs.has(next.id)) {
+        this.signs.set(next.id, r.course.mode === 'boss' || !this.met.has(next.kind));
+        this.met.add(next.kind);
+      }
+      text = this.signs.get(next.id)
+        ? next.full
+        : next.act === 'duck'
+          ? '↓ 숙여요!'
+          : next.act === 'jump2'
+            ? '↑↑ 2단 점프!'
+            : '↑ 점프!';
+      x = next.x - cam + next.w / 2;
+      y = next.top;
+      color = next.act === 'duck' ? 0x1f5f8a : 0x8a3f1e;
+    } else if (r.enemyStates.some(e => e.warning && !e.defeated && e.repelled && e.x + e.w > r.x - 32))
+      text = '등불이 지켜 주고 있어요';
+    else if (r.course.spells?.some(z => near(z.x, z.w, 600)))
+      text = r.moly > 0 ? `몰리 약초가 지켜 주고 있어요 · ${Math.ceil(r.moly)}초` : '! 키르케의 마법 · 2단 점프 봉인';
+    text = translate(text);
+    const size = `${Math.round(this.textSize(18, 15, 26) * (this.host.cosmetics().hazardMarks ? 1.3 : 1))}px`;
+    if (this.warning.style.fontSize !== size) this.warning.setFontSize(size);
+    if (this.warning.text !== text) this.warning.setText(text);
+    const show = !!text && !this.posed && (r.state === 'playing' || r.state === 'paused');
+    this.warning.setVisible(show);
+    if (!show) return;
+    const w = this.warning.width + 22,
+      h = this.warning.height + 8;
+    x = Math.max(w / 2 + 8, Math.min(this.view.width - w / 2 - 8, x));
+    // Clear of the caption band, which it would otherwise cover on a tall danger.
+    if (this.label.text) y = Math.max(y, this.label.getBounds().bottom + h / 2 + 10);
+    this.warning.setPosition(x, y);
+    band.fillStyle(color, 0.92).fillRoundedRect(x - w / 2, y - h / 2, w, h, 9);
+    band.lineStyle(2, 0xfff1ce, 0.9).strokeRoundedRect(x - w / 2, y - h / 2, w, h, 9);
+    if (next) {
+      const tip = Math.max(x - w / 2 + 16, Math.min(x + w / 2 - 16, next.x - cam + next.w / 2));
+      band.fillStyle(0xfff1ce, 0.9).fillTriangle(tip - 7, y + h / 2, tip + 7, y + h / 2, tip, y + h / 2 + 8);
     }
   }
   // The comparison voyage runs along the ground beside the hero; only its distance is recorded.

@@ -1,0 +1,23 @@
+# Voyage pass (2026-12-22): danger signs, touch hints and the longer menus.
+T18 = {
+'↑↑ 2단 점프!': ("↑↑ Double jump!", "↑↑ Nhảy đôi!", "↑↑ 二段跳！", "↑↑ Двойной прыжок!"),
+'↟ 점프 버튼': ("↟ Jump button", "↟ Nút Nhảy", "↟ 跳跃键", "↟ Кнопка «Прыжок»"),
+'⇣ 버튼 꾹': ("⇣ Hold button", "⇣ Giữ nút", "⇣ 按住按键", "⇣ Держи кнопку"),
+'「점프」 버튼 · 한 번 더 누르면 2단 점프': ("Jump button · press again to double-jump", "Nút Nhảy · nhấn thêm lần nữa để nhảy đôi", "「跳跃」键 · 再按一次是二段跳", "Кнопка «Прыжок» · ещё раз — двойной прыжок"),
+'「숙이기」 버튼 꾹 · 낮은 곳 지나기': ("Hold the Duck button · go under low places", "Giữ nút Cúi · chui qua chỗ thấp", "按住「下蹲」键 · 穿过低处", "Держи кнопку «Присесть» · пройди под низким местом"),
+'먼 배경은 아주 천천히만 움직여요. 켜면 배경이 완전히 멈추고, 장식 무늬와 바람 표시도 줄여요. 달리기·점프와 위험 신호는 유지돼요.': ("The far background moves only very slowly. Turn this on to stop it completely and to reduce decorative patterns and wind marks. Running, jumping and danger signals stay.", "Phông nền xa chỉ chuyển động rất chậm. Bật lên thì nền dừng hẳn, hoa văn trang trí và dấu gió cũng giảm. Chạy, nhảy và tín hiệu nguy hiểm vẫn giữ nguyên.", "远处的背景只会非常缓慢地移动。开启后背景完全静止，装饰花纹和风的标记也会减少。奔跑、跳跃和危险信号保持不变。", "Дальний фон движется очень медленно. Включите, чтобы он полностью замер, а узоры и знаки ветра стали скромнее. Бег, прыжки и сигналы опасности останутся."),
+'나누어 보기': ("Sections", "Các phần", "分栏", "Разделы"),
+'⚔ 보스': ("⚔ Bosses", "⚔ Trùm", "⚔ 首领", "⚔ Боссы"),
+'∞ 끝없는 항해': ("∞ Endless voyage", "∞ Hành trình bất tận", "∞ 无尽航行", "∞ Бесконечное плавание"),
+'오늘 · 함께 · 만들기': ("Today · Together · Build", "Hôm nay · Cùng chơi · Tạo", "今日 · 一起 · 制作", "Сегодня · Вместе · Создать"),
+'도장': ("Stamps", "Con dấu", "印章", "Печати"),
+'별자리': ("Constellations", "Chòm sao", "星座", "Созвездия"),
+'이야기 · 길': ("Stories · Paths", "Chuyện · Đường", "故事 · 路线", "Истории · Пути"),
+'퀴즈 · 읽기': ("Quiz · Reading", "Câu đố · Đọc", "测验 · 阅读", "Викторина · Чтение"),
+'소리 · 화면': ("Sound · Screen", "Âm thanh · Màn hình", "声音 · 画面", "Звук · Экран"),
+'조작 · 도움': ("Controls · Help", "Điều khiển · Trợ giúp", "操作 · 帮助", "Управление · Помощь"),
+'설치 · 기록': ("Install · Records", "Cài đặt · Kỷ lục", "安装 · 记录", "Установка · Записи"),
+'수업 · 선생님': ("Class · Teacher", "Lớp học · Giáo viên", "课堂 · 老师", "Урок · Учитель"),
+'이어서': ("Continue", "Tiếp tục", "继续", "Продолжить"),
+'{n} 콤보! 콤보 점수 +{n}': ("Combo {n}! Combo points +{n}", "Combo {n}! Điểm combo +{n}", "{n} 连击！连击分 +{n}", "Комбо {n}! Очки комбо +{n}"),
+}

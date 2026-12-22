@@ -35,46 +35,46 @@ export const harborRequirements = [
   '별자리 3개 · 별빛 깃발',
   '섬 세 곳 완주 + 도장 3개 · 귀환 축제',
 ];
+// One text per kind: the journal shows them as its tabs on a phone.
 export function journalCards(j: Journal) {
-  return `<section class="journal-section"><h2>선택한 도전의 도장 · ${j.stamps.length}/${stampIds.length}</h2><div class="stamp-grid">${Object.entries(
-    ADVENTURE_PLANS,
-  )
-    .flatMap(([id], index) =>
-      Object.entries(GOALS).map(
-        ([goal, g]) =>
-          `<div class="stamp ${j.stamps.includes(id + '-' + goal) ? 'earned' : ''}"><b>${j.stamps.includes(id + '-' + goal) ? '✓' : '○'} ${g.name}</b><small>섬 ${index + 1} · ${g.description}</small></div>`,
-      ),
+  return [
+    `<section class="journal-section"><h2>선택한 도전의 도장 · ${j.stamps.length}/${stampIds.length}</h2><div class="stamp-grid">${Object.entries(
+      ADVENTURE_PLANS,
     )
-    .join(
-      '',
-    )}</div></section><section class="journal-section"><h2>완성한 별자리 · ${j.constellations.length}/${constellationIds.length}</h2><div class="stamp-grid">${Object.values(
-    ADVENTURE_PLANS,
-  )
-    .flatMap(p =>
-      p.constellations.map(
-        c =>
-          `<div class="stamp ${j.constellations.includes(c.id) ? 'earned' : ''}">${constellationIcon(c.shape)}<b>${c.name}</b><small>${j.constellations.includes(c.id) ? '완성' : '별빛 다섯 개를 이어 보세요'}</small></div>`,
-      ),
+      .flatMap(([id], index) =>
+        Object.entries(GOALS).map(
+          ([goal, g]) =>
+            `<div class="stamp ${j.stamps.includes(id + '-' + goal) ? 'earned' : ''}"><b>${j.stamps.includes(id + '-' + goal) ? '✓' : '○'} ${g.name}</b><small>섬 ${index + 1} · ${g.description}</small></div>`,
+        ),
+      )
+      .join('')}</div></section>`,
+    `<section class="journal-section"><h2>완성한 별자리 · ${j.constellations.length}/${constellationIds.length}</h2><div class="stamp-grid">${Object.values(
+      ADVENTURE_PLANS,
     )
-    .join(
-      '',
-    )}</div></section><section class="journal-section"><h2>숨은 이야기 · ${j.stories.length}/${storyIds.length}</h2><div class="stamp-grid">${Object.values(
-    ADVENTURE_PLANS,
-  )
-    .flatMap(p =>
-      p.stories.map(
-        s =>
-          `<button class="stamp ${j.stories.includes(s.id) ? 'earned' : ''}" data-action="discovery:${s.id}" ${j.stories.includes(s.id) ? '' : 'disabled'}><b>${j.stories.includes(s.id) ? s.title : '아직 발견하지 못한 글귀'}</b><small>${s.pose === 'upper' ? '높은 유적길에서' : '낮은 돌 앞에서 숙이기'}</small></button>`,
-      ),
+      .flatMap(p =>
+        p.constellations.map(
+          c =>
+            `<div class="stamp ${j.constellations.includes(c.id) ? 'earned' : ''}">${constellationIcon(c.shape)}<b>${c.name}</b><small>${j.constellations.includes(c.id) ? '완성' : '별빛 다섯 개를 이어 보세요'}</small></div>`,
+        ),
+      )
+      .join('')}</div></section>`,
+    `<section class="journal-section"><h2>숨은 이야기 · ${j.stories.length}/${storyIds.length}</h2><div class="stamp-grid">${Object.values(
+      ADVENTURE_PLANS,
     )
-    .join(
-      '',
-    )}</div></section><section class="journal-section"><h2>발견한 아이템 조합 · ${j.combos.length}/2</h2><div class="stamp-grid">${Object.entries(
-    COMBOS,
-  )
-    .map(
-      ([id, c]) =>
-        `<div class="stamp ${j.combos.includes(id as keyof typeof COMBOS) ? 'earned' : ''}"><b>${j.combos.includes(id as keyof typeof COMBOS) ? '✓' : '○'} ${c.name}</b><small>${c.description}</small></div>`,
+      .flatMap(p =>
+        p.stories.map(
+          s =>
+            `<button class="stamp ${j.stories.includes(s.id) ? 'earned' : ''}" data-action="discovery:${s.id}" ${j.stories.includes(s.id) ? '' : 'disabled'}><b>${j.stories.includes(s.id) ? s.title : '아직 발견하지 못한 글귀'}</b><small>${s.pose === 'upper' ? '높은 유적길에서' : '낮은 돌 앞에서 숙이기'}</small></button>`,
+        ),
+      )
+      .join('')}</div></section>`,
+    `<section class="journal-section"><h2>발견한 아이템 조합 · ${j.combos.length}/2</h2><div class="stamp-grid">${Object.entries(
+      COMBOS,
     )
-    .join('')}</div></section>`;
+      .map(
+        ([id, c]) =>
+          `<div class="stamp ${j.combos.includes(id as keyof typeof COMBOS) ? 'earned' : ''}"><b>${j.combos.includes(id as keyof typeof COMBOS) ? '✓' : '○'} ${c.name}</b><small>${c.description}</small></div>`,
+      )
+      .join('')}</div></section>`,
+  ];
 }

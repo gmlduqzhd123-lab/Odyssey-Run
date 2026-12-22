@@ -42,8 +42,9 @@ import {
   type Settings,
 } from '../storage/save';
 import {oldLayout} from '../storage/journal';
-import {VARIANTS, VARIANT_LABELS} from '../levels/variants';
+import {VARIANTS, VARIANT_LABELS, getCourse} from '../levels/variants';
 import {courseKey, isVariant, type VariantId} from '../levels/course-ids';
+import {showTab} from './tabs';
 import {padConnected, Controls} from '../input/controls';
 import {Sound} from '../systems/audio';
 import {vibrate} from '../systems/haptics';
@@ -88,7 +89,7 @@ import {clearNotes, readNotes} from './translation-report';
 import type {Results} from './device-check';
 import type {CardGame} from './word-cards';
 import {ScreenAwake} from '../systems/wake-lock';
-import {gateFor, isBlessing, treasureFor, type BlessingId} from '../levels/play-extras';
+import {gateFor, withEarlyDanger, isBlessing, treasureFor, type BlessingId} from '../levels/play-extras';
 import {chaseFor, dynamicsFor, missionsFor} from '../levels/play-dynamics';
 import {bossWeakPoints} from '../levels/bosses';
 import {prologueGuide} from '../levels/prologue';
@@ -124,6 +125,8 @@ import {
   pageViews,
   shareView,
   settingsModule,
+  menuModule,
+  menuPages,
   settingsView,
   readingView,
   wordCards,
@@ -153,6 +156,7 @@ export class App {
       view: () => this.view,
       cosmetics: () => ({...this.store.data.preferences, hero: this.secondHero()}),
       blend: () => this.blend(),
+      touch: () => this.touch,
     },
     () => ({view: this.view, density: this.renderDensity}),
   );
@@ -175,6 +179,8 @@ export class App {
   // The goal/ghost/discovery row shows for a moment at the start and when one of them changes.
   hudNews = '';
   hudNewsAt = 0;
+  foundNews = 0;
+  foundAt = 0;
   destroyed = false;
   abort = new AbortController();
   view = displayViewport(
@@ -319,7 +325,9 @@ export class App {
         const idle = (window as Window & {requestIdleCallback?: (f: () => void) => void}).requestIdleCallback;
         // So are the contact outlines every run needs (a run waits for them if they are late).
         const soon = () =>
-          void Promise.all([settingsView(), loadContactMasks(), loadQuizText(), loadRunner()]).catch(() => {});
+          void Promise.all([settingsView(), menuPages(), loadContactMasks(), loadQuizText(), loadRunner()]).catch(
+            () => {},
+          );
         if (idle) idle(soon);
         else setTimeout(soon, 1500);
       },
@@ -330,6 +338,7 @@ export class App {
       cosmetics: () => this.store.data.preferences,
       ghost: () => this.ghostNow(),
       blend: () => this.blend(),
+      touch: () => this.touch && !padConnected(),
     });
     this.game = new Phaser.Game({
       type: Phaser.CANVAS,
@@ -377,6 +386,24 @@ export class App {
       {signal: this.abort.signal},
     );
     this.ui.addEventListener('change', e => this.change(e), {signal: this.abort.signal});
+    // A tablet with a keyboard, or a laptop with a touch screen: hints follow what was used last.
+    const used = (touch: boolean) => {
+      this.touch = touch;
+      document.querySelector('#app')?.toggleAttribute('data-touch', touch);
+    };
+    used(this.touch);
+    window.addEventListener(
+      'pointerdown',
+      e => used(e.pointerType === 'touch' || (this.touch && e.pointerType !== 'mouse')),
+      {
+        capture: true,
+        signal: this.abort.signal,
+      },
+    );
+    window.addEventListener('keydown', e => /^(Space|Arrow|Tab|Enter)/.test(e.code) && used(false), {
+      capture: true,
+      signal: this.abort.signal,
+    });
     // Translation note mode taps (capture, before the buttons act).
     document.addEventListener('click', e => this.noteTap(e), {capture: true, signal: this.abort.signal});
     this.ui.addEventListener('input', e => this.layoutInput(e), {signal: this.abort.signal});
@@ -562,13 +589,23 @@ export class App {
   private scrollMemo = new Map<string, number>();
   private place = '';
   scanner: BoardScanner | null = null;
+  // Someone who has finished an island goes straight back to where they were: the island last opened,
+  // or the next one if that is done. The voyage map stays one tap away.
+  resumeButton() {
+    const save = this.store.data,
+      at = STAGES.indexOf(save.lastStage),
+      next = STAGES.slice(at).find(id => !save.stages[id].complete) ?? save.lastStage;
+    if (!STAGES.some(id => save.stages[id].complete) || !unlocked(save, next) || !this.lock.lessonOpen(next))
+      return button('islands', '항해 시작 <span>↗</span>', 'primary large');
+    return `<button data-action="stage:${next}" class="primary large resume"><small>이어서</small><b>${COURSES[next].name} <span>→</span></b></button>${button('islands', '항해 지도', 'secondary')}`;
+  }
   home() {
     this.rival = null;
     this.abandon();
     this.world.showHome();
     const done = returnedHome(this.store.data);
     this.set(
-      `<div class="home">${this.header('ODYSSEY RUN', 'home')}<div class="home-copy"><span class="eyebrow"><i></i> 작은 영웅의 긴 귀환</span><h1 tabindex="-1">오디세이 런<span>이타카로!</span></h1><p>별자리를 잇고, 숨은 이야기를 찾고,<br>우리만의 항구를 완성하러 떠나요.</p><div class="home-actions">${button('islands', '항해 시작 <span>↗</span>', 'primary large')}${this.simple() ? '' : button('codex', icon('map') + ' 지도 도감', 'secondary')}</div>${this.simple() ? '<p class="first-hint"><b>점프와 숙이기, 두 가지만으로 장애물을 피해 달리는 게임이에요.</b><br>처음이라면 「항해 시작」을 누르고 연습 항해부터 해 보세요.</p>' : ''}<div class="home-status"${this.simple() ? ' hidden' : ''}>${done ? '⚑ 귀환 완료 · ' : ''}도장 ${this.store.data.journal.stamps.length}/${stampIds.length} · 별자리 ${this.store.data.journal.constellations.length}/${constellationIds.length} · 이야기 ${this.store.data.journal.stories.length}/${storyIds.length}</div>${this.offlineChip()}${this.offline?.waiting ? `<div class="update-bar" role="status"><span>새 버전이 준비됐어요.</span>${button('update', '지금 업데이트', 'secondary')}</div>` : ''}</div><div class="hero-caption"><span>${this.hero().eyebrow}</span><b>${this.hero().title}</b><i>${this.hero().line}</i></div>${((more: string) => (this.simple() ? `<details class="home-bottom home-more"><summary>더 보기</summary>${more}</details>` : `<div class="home-bottom">${more}</div>`))(`${button('challenges', '⚔ 특별 항해', 'text-button')}${button('wardrobe', '♧ 영웅의 옷장', 'text-button')}${button('harbor', '⚓ 나의 항구', 'text-button')}${button('journal', '✧ 모험 수첩', 'text-button')}${button('feats', '🏅 업적', 'text-button')}${button('chronicle', '📜 연대기', 'text-button')}${this.simple() ? button('codex', '🗺 지도 도감', 'text-button') : ''}${button('settings', '⚙ 설정', 'text-button')}${button('quit', '게임 종료', 'text-button')}`)}</div>`,
+      `<div class="home">${this.header('ODYSSEY RUN', 'home')}<div class="home-copy"><span class="eyebrow"><i></i> 작은 영웅의 긴 귀환</span><h1 tabindex="-1">오디세이 런<span>이타카로!</span></h1><p>별자리를 잇고, 숨은 이야기를 찾고,<br>우리만의 항구를 완성하러 떠나요.</p><div class="home-actions">${this.resumeButton()}${this.simple() ? '' : button('codex', icon('map') + ' 지도 도감', 'secondary')}</div>${this.simple() ? '<p class="first-hint"><b>점프와 숙이기, 두 가지만으로 장애물을 피해 달리는 게임이에요.</b><br>처음이라면 「항해 시작」을 누르고 연습 항해부터 해 보세요.</p>' : ''}<div class="home-status"${this.simple() ? ' hidden' : ''}>${done ? '⚑ 귀환 완료 · ' : ''}도장 ${this.store.data.journal.stamps.length}/${stampIds.length} · 별자리 ${this.store.data.journal.constellations.length}/${constellationIds.length} · 이야기 ${this.store.data.journal.stories.length}/${storyIds.length}</div>${this.offlineChip()}${this.offline?.waiting ? `<div class="update-bar" role="status"><span>새 버전이 준비됐어요.</span>${button('update', '지금 업데이트', 'secondary')}</div>` : ''}</div><div class="hero-caption"><span>${this.hero().eyebrow}</span><b>${this.hero().title}</b><i>${this.hero().line}</i></div>${((more: string) => (this.simple() ? `<details class="home-bottom home-more"><summary>더 보기</summary>${more}</details>` : `<div class="home-bottom">${more}</div>`))(`${button('challenges', '⚔ 특별 항해', 'text-button')}${button('wardrobe', '♧ 영웅의 옷장', 'text-button')}${button('harbor', '⚓ 나의 항구', 'text-button')}${button('journal', '✧ 모험 수첩', 'text-button')}${button('feats', '🏅 업적', 'text-button')}${button('chronicle', '📜 연대기', 'text-button')}${this.simple() ? button('codex', '🗺 지도 도감', 'text-button') : ''}${button('settings', '⚙ 설정', 'text-button')}${button('quit', '게임 종료', 'text-button')}`)}</div>`,
       'home',
     );
     this.placeHeroCaption();
@@ -676,14 +713,23 @@ export class App {
           '',
         )}</fieldset>${this.weatherPicker(id)}${this.blessingAllowed() ? blessingPicker(this.selectedBlessing) : ''}<p class="hero-ability">${this.hero().name} · ${this.hero().ability}</p>${readPreset(this.storage) ? `<p class="assist-note">수업 프리셋: ${PRESETS[readPreset(this.storage)!].name}</p>` : ''}<p class="route-hint">↑ 높은 유적길: 별자리·이야기 / 아래: 익숙한 항로</p>`;
     this.set(
-      `<div class="veil"><section class="panel prepare${simple ? ' simple' : ''}">${button('islands', '← 항해 지도', 'text-button back')}<span class="eyebrow">${icon(STAGE_RELIC[id])} ${STAGES.indexOf(id) + 1}번째 섬</span><h1 tabindex="-1">${c.name}</h1><p>${c.description}</p>${regionArt(STAGE_VIEW[id], 'prepare-art', c.name + ' 풍경')}<div class="control-guide">${padConnected() ? '<div><kbd>Ⓐ / ↑</kbd><b>점프</b><span>공중에서 한 번 더!</span></div><div><kbd>Ⓑ 꾹</kbd><b>숙이기</b><span>낮은 문을 통과해요</span></div><div><kbd>Start</kbd><b>일시정지</b><span>잠깐 쉬어 가도 돼요</span></div>' : '<div><kbd>Space / ↑</kbd><b>점프</b><span>공중에서 한 번 더!</span></div><div><kbd>↓ 꾹</kbd><b>숙이기</b><span>낮은 문을 통과해요</span></div><div><kbd>P / Esc</kbd><b>일시정지</b><span>잠깐 쉬어 가도 돼요</span></div>'}</div><p class="touch-hint">스마트폰에서는 화면의 점프·숙이기 버튼을 사용해요.<br>상자·기둥·문은 닿아도 안전해요. ! 표시 위험물·몬스터와 낭떠러지를 조심하세요.</p>${this.assistLabel().length ? `<p class="assist-note">쉬운 항해 사용 중 · ${this.assistLabel().join(' · ')} · 설정에서 바꿀 수 있어요</p>` : ''}<div class="goal-line">♡ 체력 3 &nbsp; ✦ 별빛 100 &nbsp; ${icon('map')} 지도 3</div>${this.oldGhostNote(id)}${
+      `<div class="veil"><section class="panel prepare${simple ? ' simple' : ''}">${button('islands', '← 항해 지도', 'text-button back')}<span class="eyebrow">${icon(STAGE_RELIC[id])} ${STAGES.indexOf(id) + 1}번째 섬</span><h1 tabindex="-1">${c.name}</h1><p>${c.description}</p>${regionArt(STAGE_VIEW[id], 'prepare-art', c.name + ' 풍경')}<div class="control-guide">${this.controlGuide()}</div><p class="touch-hint">${this.touch ? '' : '스마트폰에서는 화면의 점프·숙이기 버튼을 사용해요.<br>'}상자·기둥·문은 닿아도 안전해요. ! 표시 위험물·몬스터와 낭떠러지를 조심하세요.</p>${this.assistLabel().length ? `<p class="assist-note">쉬운 항해 사용 중 · ${this.assistLabel().join(' · ')} · 설정에서 바꿀 수 있어요</p>` : ''}<div class="goal-line">♡ 체력 3 &nbsp; ✦ 별빛 100 &nbsp; ${icon('map')} 지도 3</div>${this.oldGhostNote(id)}${
         simple
-          ? `${button('start', '이 섬 달리기 <span>→</span>', 'primary large')}<small>약 75초 · 몬스터 ${c.enemies.length}마리 · 아이템 8종 · 아이템 없이도 완주 가능</small><details class="more-options"><summary>더 골라 보기 · 코스 · 도전 · 축복</summary>${pickers}</details>`
-          : pickers +
-            `${button('start', '이 섬 달리기 <span>→</span>', 'primary large')}<small>약 75초 · 몬스터 ${c.enemies.length}마리 · 아이템 8종 · 아이템 없이도 완주 가능</small>`
-      }</section></div>`,
+          ? `<details class="more-options"><summary>더 골라 보기 · 코스 · 도전 · 축복</summary>${pickers}</details>`
+          : pickers
+      }<small>약 75초 · 몬스터 ${(this.store.data.stages[this.selected].complete ? withEarlyDanger(c) : c).enemies.length}마리 · 아이템 8종 · 아이템 없이도 완주 가능</small><div class="panel-actions">${button('start', '이 섬 달리기 <span>→</span>', 'primary large')}</div></section></div>`,
       'prepare',
     );
+  }
+  // The buttons of the device in hand: on-screen ones on a phone, a pad's, or the keyboard's.
+  touch = matchMedia('(pointer: coarse)').matches;
+  controlGuide() {
+    const [jump, duck, pause] = padConnected()
+      ? ['Ⓐ / ↑', 'Ⓑ 꾹', 'Start']
+      : this.touch
+        ? ['↟ 점프 버튼', '⇣ 버튼 꾹', 'Ⅱ']
+        : ['Space / ↑', '↓ 꾹', 'P / Esc'];
+    return `<div><kbd>${jump}</kbd><b>점프</b><span>공중에서 한 번 더!</span></div><div><kbd>${duck}</kbd><b>숙이기</b><span>낮은 문을 통과해요</span></div><div><kbd>${pause}</kbd><b>일시정지</b><span>잠깐 쉬어 가도 돼요</span></div>`;
   }
   // A ghost of this island run before stars and items moved: it races on the earlier course until
   // a run on today's course replaces it.
@@ -767,7 +813,9 @@ export class App {
               ? buildCustom(this.contest.stage, this.contest.blocks, this.contest.title)
               : this.special === 'duo' && this.duo?.course
                 ? buildCustom(this.duo.course.stage, this.duo.course.blocks, this.duo.course.title)
-                : undefined,
+                : !this.special && this.store.data.stages[this.selected].complete
+                  ? withEarlyDanger(getCourse(this.selected, this.selectedVariant))
+                  : undefined,
       this.special === 'daily' && this.daily && ['no-shield', 'magnet', 'lantern'].includes(this.daily.rule)
         ? (this.daily.rule as 'no-shield' | 'magnet' | 'lantern')
         : 'none',
@@ -987,7 +1035,7 @@ export class App {
       last = r.stage === STAGES.at(-1),
       next = STAGES[STAGES.indexOf(r.stage) + 1];
     this.set(
-      `<div class="veil result-veil"><section class="panel result"><span class="eyebrow">${r.complete ? icon('laurel') : ''} ${r.complete ? '섬 완주!' : '항해는 계속돼요'}</span><h1 tabindex="-1">${r.complete ? (last ? '마침내, 이타카!' : '멋진 항해였어요!') : r.stage === 'cave' ? '거인에게 잡혔어요!' : '다시, 한 걸음 더!'}</h1><p>${r.complete ? (last ? '오디세우스가 고향 항구에 도착했어요. 긴 모험을 함께해 줘서 고마워요.' : COURSES[r.stage].name + ' 완주! 다음 섬의 항로가 열렸어요.') : '괜찮아요. 익숙해질수록 더 멀리 갈 수 있어요.'}</p>${last && r.complete ? regionArt('view-ithaca', 'ending-art', '이타카 도착 항구') : ''}<p class="course-result-label">${VARIANT_LABELS[r.stage][r.variant ?? 'classic'].name}${this.run?.weather && this.run.weather !== 'clear' ? ` · ${WEATHERS[this.run.weather].icon} ${WEATHERS[this.run.weather].name}` : ''}</p>${this.simple() ? '' : `<div class="mission-badge">${r.adventure?.stamps.length ? '✓ 도전 도장 · ' + GOALS[this.selectedGoal].name : '◇ 다음 항해에서 도전에 다시 도전해요'}</div>`}<div class="result-stars" role="img" aria-label="이번 평점 ${r.rating}점"><span aria-hidden="true">${'★'.repeat(r.rating)}</span><em aria-hidden="true">${'☆'.repeat(3 - r.rating)}</em></div>${starChecklist(r)}<div class="result-score"><span>이번 항해 점수</span><strong>${r.score.toLocaleString()}</strong><small>코스 최고 ${routeRecord.bestScore.toLocaleString()} ${r.score === routeRecord.bestScore ? '· 새 최고 기록!' : ''}<br>섬 전체 최고 ${record.bestScore.toLocaleString()}</small></div>${this.rivalLine(r)}${this.damageSummary()}<details class="result-more"${this.simple() ? '' : ' open'}><summary>자세히 보기</summary><div class="score-breakdown"><div><span>최고 전진거리</span><b>${Math.floor(r.distance / 10)}</b></div><div><span>별빛 ${r.stars} × 10</span><b>${r.stars * 10}</b></div><div><span>지도 ${r.maps.length} × 100</span><b>${r.maps.length * 100}</b></div><div><span>완주 보너스</span><b>${r.complete ? 500 : 0}</b></div></div><div class="result-summary"><span>♡ 잃은 하트 ${r.hpLoss}개</span><span>${icon('map')} 모은 지도 ${record.maps.length}/3</span></div>${resultExtrasMarkup(r.stage, r.extras, this.store.data.play, this.run?.gate ?? null)}</details><div class="result-actions">${button('restart', '재도전', 'secondary')}${this.simple() ? '' : button('stage:' + r.stage, '다른 코스 고르기', 'secondary')}${r.complete && next ? button('stage:' + next, '다음 섬으로 →', 'primary') : button('islands', '섬 선택 →', 'primary')}</div>${r.complete ? button('scene:' + (last ? 'ithaca' : r.stage), '📜 그림 이야기 보기', 'text-button') + button('reading:' + r.stage, '📖 섬 이야기 읽기', 'text-button') : ''}${r.complete && next ? button('islands', '섬 선택', 'text-button') : ''}${last && r.complete ? button('codex', '귀환의 지도 보기', 'text-button') : ''}<div class="adventure-result">${this.simple() ? '' : `<b>${r.adventure?.stamps.length ? '✓ 도전 성공! ' + GOALS[this.selectedGoal].name : '이번 도전: ' + GOALS[this.selectedGoal].name}</b><p>아슬아슬 회피 ${r.adventure?.nearMisses || 0} · 몬스터 회피 ${r.adventure?.evaded || 0} · 유도 격파 ${r.adventure?.tricked || 0}<br>별자리 ${r.adventure?.constellations.length || 0} · 이야기 ${r.adventure?.stories.length || 0} · 조합 ${r.adventure?.combos.length || 0}</p>`}${r.adventure ? button('share', '기록 공유 · QR', 'text-button') : ''}${button('quiz', '신화 퀴즈 한 문제', 'text-button')}${button('journal', '모험 수첩', 'text-button')}${button('feats', '업적·주간 도전', 'text-button')}${button('harbor', '달라진 항구 보기', 'text-button')}${button('quit', '게임 종료', 'text-button')}</div></section></div>`,
+      `<div class="veil result-veil"><section class="panel result"><span class="eyebrow">${r.complete ? icon('laurel') : ''} ${r.complete ? '섬 완주!' : '항해는 계속돼요'}</span><h1 tabindex="-1">${r.complete ? (last ? '마침내, 이타카!' : '멋진 항해였어요!') : r.stage === 'cave' ? '거인에게 잡혔어요!' : '다시, 한 걸음 더!'}</h1><p>${r.complete ? (last ? '오디세우스가 고향 항구에 도착했어요. 긴 모험을 함께해 줘서 고마워요.' : COURSES[r.stage].name + ' 완주! 다음 섬의 항로가 열렸어요.') : '괜찮아요. 익숙해질수록 더 멀리 갈 수 있어요.'}</p>${last && r.complete ? regionArt('view-ithaca', 'ending-art', '이타카 도착 항구') : ''}<p class="course-result-label">${VARIANT_LABELS[r.stage][r.variant ?? 'classic'].name}${this.run?.weather && this.run.weather !== 'clear' ? ` · ${WEATHERS[this.run.weather].icon} ${WEATHERS[this.run.weather].name}` : ''}</p>${this.simple() ? '' : `<div class="mission-badge">${r.adventure?.stamps.length ? '✓ 도전 도장 · ' + GOALS[this.selectedGoal].name : '◇ 다음 항해에서 도전에 다시 도전해요'}</div>`}<div class="result-stars" role="img" aria-label="이번 평점 ${r.rating}점"><span aria-hidden="true">${'★'.repeat(r.rating)}</span><em aria-hidden="true">${'☆'.repeat(3 - r.rating)}</em></div>${starChecklist(r)}<div class="result-score"><span>이번 항해 점수</span><strong>${r.score.toLocaleString()}</strong><small>코스 최고 ${routeRecord.bestScore.toLocaleString()} ${r.score === routeRecord.bestScore ? '· 새 최고 기록!' : ''}<br>섬 전체 최고 ${record.bestScore.toLocaleString()}</small></div>${this.rivalLine(r)}${this.damageSummary()}<details class="result-more"${this.simple() ? '' : ' open'}><summary>자세히 보기</summary><div class="score-breakdown"><div><span>최고 전진거리</span><b>${Math.floor(r.distance / 10)}</b></div><div><span>별빛 ${r.stars} × 10</span><b>${r.stars * 10}</b></div><div><span>지도 ${r.maps.length} × 100</span><b>${r.maps.length * 100}</b></div><div><span>완주 보너스</span><b>${r.complete ? 500 : 0}</b></div></div><div class="result-summary"><span>♡ 잃은 하트 ${r.hpLoss}개</span><span>${icon('map')} 모은 지도 ${record.maps.length}/3</span></div>${resultExtrasMarkup(r.stage, r.extras, this.store.data.play, this.run?.gate ?? null)}</details>${r.complete ? button('scene:' + (last ? 'ithaca' : r.stage), '📜 그림 이야기 보기', 'text-button') + button('reading:' + r.stage, '📖 섬 이야기 읽기', 'text-button') : ''}${r.complete && next ? button('islands', '섬 선택', 'text-button') : ''}${last && r.complete ? button('codex', '귀환의 지도 보기', 'text-button') : ''}<div class="adventure-result">${this.simple() ? '' : `<b>${r.adventure?.stamps.length ? '✓ 도전 성공! ' + GOALS[this.selectedGoal].name : '이번 도전: ' + GOALS[this.selectedGoal].name}</b><p>아슬아슬 회피 ${r.adventure?.nearMisses || 0} · 몬스터 회피 ${r.adventure?.evaded || 0} · 유도 격파 ${r.adventure?.tricked || 0}<br>별자리 ${r.adventure?.constellations.length || 0} · 이야기 ${r.adventure?.stories.length || 0} · 조합 ${r.adventure?.combos.length || 0}</p>`}${r.adventure ? button('share', '기록 공유 · QR', 'text-button') : ''}${button('quiz', '신화 퀴즈 한 문제', 'text-button')}${button('journal', '모험 수첩', 'text-button')}${button('feats', '업적·주간 도전', 'text-button')}${button('harbor', '달라진 항구 보기', 'text-button')}${button('quit', '게임 종료', 'text-button')}</div><div class="result-actions panel-actions">${button('restart', '재도전', 'secondary')}${this.simple() ? '' : button('stage:' + r.stage, '다른 코스 고르기', 'secondary')}${r.complete && next ? button('stage:' + next, '다음 섬으로 →', 'primary') : button('islands', '섬 선택 →', 'primary')}</div></section></div>`,
       'result',
     );
   }
@@ -1071,6 +1119,15 @@ export class App {
   quizRetry = false;
   // "scene:id" or "scene:id:line"; after a result screen the story returns to the island list.
   sceneBack = 'chronicle';
+  menuPage(show: (pages: NonNullable<typeof menuModule>) => void) {
+    if (!menuModule) {
+      void this.later(menuPages, () => this.menuPage(show));
+      return;
+    }
+    this.abandon();
+    this.world.showHome();
+    show(menuModule);
+  }
   settings() {
     if (!settingsModule) {
       void this.later(settingsView, () => this.settings());
@@ -1239,8 +1296,15 @@ export class App {
         : '와이파이 없이 하려면 섬 받기';
   }
   offlineChip() {
+    // The state is known a moment after the home screen is drawn. The line's place is kept until then:
+    // appearing later, it pushed the buttons below it out from under a finger already coming down.
     const line = this.offlineLine();
-    return button('offline', line, 'text-button offline-chip', line ? '' : 'hidden');
+    return button(
+      'offline',
+      line || '&nbsp;',
+      'text-button offline-chip',
+      line ? '' : this.simple() ? 'hidden' : 'data-empty',
+    );
   }
   missingOffline(id: StageId) {
     const o = this.offline;
@@ -1248,10 +1312,11 @@ export class App {
   }
   offlineMarks() {
     const line = this.ui.querySelector<HTMLElement>('.offline-chip');
-    if (line) {
+    // 처음 모드 keeps no place (its line is rare), so there it waits for the next visit to this screen.
+    if (line && !line.hidden) {
       const text = translate(this.offlineLine());
-      if (line.textContent !== text) line.textContent = text;
-      line.hidden = !text;
+      if (text && line.textContent !== text) line.textContent = text;
+      line.toggleAttribute('data-empty', !text);
     }
     this.ui.querySelectorAll<HTMLElement>('.offline-mark').forEach(m => {
       m.hidden = !this.missingOffline(m.dataset.stage as StageId);
@@ -1404,6 +1469,7 @@ export class App {
   // Buttons carry "name" or "name:argument" in data-action. Routes with an argument come first.
   readonly argRoutes: [string, (arg: string) => void][] = [
     ['download-stage:', id => STAGES.includes(id as StageId) && void this.offline.download(id as StageId)],
+    ['tab:', arg => showTab(this.ui, arg)],
     ['equip:', arg => this.equip(arg)],
     ['hero:', id => this.chooseHero(id)],
     ['endless:', id => STAGES.includes(id as StageId) && void this.prepareEndless(id as StageId)],

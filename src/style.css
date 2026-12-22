@@ -4556,9 +4556,6 @@ body {
 .prologue-card p {
   margin: 0 0 12px;
 }
-.prepare.simple [data-action='start'] {
-  margin-top: 18px;
-}
 .more-options {
   margin-top: 22px;
   text-align: left;
@@ -4785,6 +4782,10 @@ body {
 .home .offline-chip[hidden] {
   display: none;
 }
+/* Its place is kept while the state is not known yet, so the buttons below never move. */
+.home .offline-chip[data-empty] {
+  visibility: hidden;
+}
 /* An island that is not on this device while there is no connection. */
 .island-card .offline-mark {
   display: inline-block;
@@ -4877,5 +4878,271 @@ body {
   .home-bottom > .text-button {
     padding-left: 4px;
     padding-right: 4px;
+  }
+}
+
+/* ---- Always in reach, readable while running (2026-12-22) ---- */
+/* The button that starts (or repeats) a voyage stays at the bottom of its panel however long the
+   panel is, so nobody has to scroll to find it. */
+.panel-actions,
+.special-result > .button-row {
+  position: sticky;
+  bottom: 0;
+  z-index: 2;
+  margin: 12px -4% 0;
+  padding: 12px 4% 14px;
+  background: linear-gradient(#f8f0dc00, #f8f0dc 10px);
+}
+.panel:has(> .panel-actions) {
+  padding-bottom: 0;
+}
+.panel.prepare > .panel-actions .primary {
+  width: min(62%, 420px);
+}
+.touch-controls small {
+  white-space: nowrap;
+}
+#app[data-touch] .play-ui .control small {
+  display: none;
+}
+.play-ui .run-details > .quiet {
+  display: none;
+}
+.play-ui .route-progress > span {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+/* A hero high in the sky is behind the chips: let them see through. */
+.play-ui .run-details {
+  transition: opacity 0.2s;
+}
+.play-ui.aloft .run-details,
+.play-ui.aloft .adventure-hud:not(.quiet) {
+  opacity: 0.22;
+}
+@media (orientation: portrait) and (max-width: 700px) {
+  .panel.prepare > .panel-actions .primary {
+    width: 100%;
+  }
+}
+/* Short landscape phones: hearts, score and progress at a size a running child can read. The
+   hero's name and the word "score" say nothing new there, so they make the room. */
+@media (orientation: landscape) and (max-height: 420px) {
+  #app[data-portrait='false'] .play-ui .hud:not(.hud-two) .hud-caption:not([translate]) {
+    display: none;
+  }
+  #app[data-portrait='false'] .play-ui .hp-block strong,
+  #app[data-portrait='false'] .play-ui .score-block strong {
+    font-size: 26px;
+  }
+  #app[data-portrait='false'] .play-ui .route-progress {
+    font-size: 13px;
+  }
+  #app[data-portrait='false'] .play-ui .route-progress span {
+    margin-bottom: 5px;
+  }
+  #app[data-portrait='false'] .play-ui .route-progress progress {
+    height: 9px;
+  }
+  #app[data-portrait='false'] .play-ui .route-progress #progress-label {
+    font-size: 14px;
+  }
+  #app[data-portrait='false'] .play-ui .run-details {
+    font-size: 13px;
+    padding: 2px 10px;
+  }
+  #app[data-portrait='false'] .play-ui .run-details #stars {
+    font-size: 15px;
+    font-weight: 700;
+  }
+  #app[data-portrait='false'] .play-ui .run-details #effects {
+    font-size: 13px;
+  }
+  #app[data-portrait='false'] .play-ui .adventure-hud {
+    font-size: 12px;
+  }
+}
+
+/* ---- Long pages as tabs on phones, a bigger way in (2026-12-22) ---- */
+.page-tabs {
+  display: none;
+}
+.tab-group {
+  display: contents;
+}
+@media (max-width: 700px), (orientation: landscape) and (max-height: 500px) {
+  .page-tabs {
+    display: flex;
+    gap: 6px;
+    margin: 0 5% 14px;
+    padding: 6px 0;
+    overflow-x: auto;
+    overscroll-behavior-x: contain;
+  }
+  .settings-body .page-tabs {
+    margin: 0 0 14px;
+  }
+  .page-tabs .book-tab {
+    flex: 1 0 auto;
+    min-height: 44px;
+    padding: 6px 12px;
+    font-size: 13px;
+    border-color: #bdc9b2;
+  }
+  .page-tabs .book-tab[aria-current='true'] {
+    color: #fff6df;
+    background: #1d626c;
+    border-color: #1c5964;
+  }
+  .tab-group {
+    display: none;
+  }
+  .tab-group.on {
+    display: block;
+  }
+}
+@media (orientation: landscape) and (max-height: 500px) {
+  /* Three small cards to a row, without their pictures: a whole tab in about two screens. */
+  .trial-grid.stages {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 10px;
+  }
+  .trial-card {
+    display: flex;
+    flex-direction: column;
+    padding: 10px 12px;
+  }
+  .trial-card .prepare-art {
+    display: none;
+  }
+  .trial-card h2 {
+    font-size: 16px;
+  }
+  .trial-card p {
+    margin: 5px 0;
+    font-size: 13px;
+    line-height: 1.45;
+  }
+  .trial-card button {
+    margin-top: auto;
+  }
+  .trial-card button + button {
+    margin-top: 6px;
+  }
+  .daily-card {
+    margin-bottom: 12px;
+    padding: 12px 18px;
+  }
+  .daily-card p {
+    margin: 6px 0;
+  }
+  .stamp-grid {
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+  }
+  .settings-layout {
+    grid-template-columns: 1fr;
+  }
+  .settings-layout > .page-heading {
+    padding: 0;
+  }
+  .settings-layout .page-heading h1 {
+    margin: 4px 0;
+  }
+  .save-note {
+    display: none;
+  }
+  .settings-body {
+    padding-left: 0;
+    border-left: 0;
+  }
+}
+.home-actions > .resume {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 2px;
+  line-height: 1.25;
+  text-align: left;
+}
+.home-actions > .resume small {
+  font-size: 12px;
+  opacity: 0.85;
+}
+/* The way into the game is the biggest button on a phone too. */
+/* Longer languages: the side buttons wrap inside their box. */
+.home-actions > .secondary {
+  min-width: 0;
+  white-space: normal;
+}
+@media (orientation: landscape) and (max-height: 420px) {
+  .home-actions > .primary {
+    flex: none;
+    min-width: 170px;
+    min-height: 54px;
+    padding: 8px 20px;
+    font-size: 17px;
+  }
+  .home-actions > .secondary .icon {
+    display: none;
+  }
+}
+@media (orientation: portrait) and (max-width: 700px) {
+  .home-actions {
+    flex-wrap: wrap;
+  }
+  .home-actions > .primary {
+    flex: 1 0 100%;
+    align-items: center;
+    min-height: 58px;
+    font-size: 19px;
+    text-align: center;
+  }
+  .home-actions > .secondary {
+    flex: 1;
+  }
+}
+/* A short upright screen (browser bars showing): the lower menu must stay above the credit. */
+@media (orientation: portrait) and (max-width: 700px) and (max-height: 760px) {
+  .home > .topbar {
+    height: auto;
+    min-height: 56px;
+  }
+  .home-copy {
+    margin: 10px 7%;
+  }
+  .home h1 {
+    margin: 6px 0;
+    font-size: clamp(30px, 10cqw, 44px);
+  }
+  .home-copy p {
+    margin: 6px 0;
+    font-size: 15px;
+    line-height: 1.45;
+  }
+  .home-actions {
+    gap: 8px;
+    margin-top: 10px;
+  }
+  .home-actions > .secondary {
+    min-height: 46px;
+    padding: 6px 10px;
+    font-size: 14px;
+  }
+  .home-actions > .secondary .icon {
+    display: none;
+  }
+}
+/* Lying screens have no row to spare above the credit: the offline line stands beside the tally. */
+@media (orientation: landscape) and (max-height: 700px) {
+  .home-status:not([hidden]) {
+    display: inline-block;
+    margin-right: 14px;
+    vertical-align: middle;
+  }
+  .home .offline-chip:not([hidden]) {
+    margin-top: 0;
+    min-height: 24px;
+    vertical-align: middle;
   }
 }

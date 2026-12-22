@@ -1,10 +1,11 @@
 import {C} from '../config';
 import type {Runner} from '../player/runner';
 import type {DisplayViewport} from '../rendering/display';
-import {CHASERS, ROPE_END, ROPE_TOP} from '../levels/play-dynamics';
+import {ROPE_END, ROPE_TOP} from '../levels/play-dynamics';
 import {seeded} from '../levels/endless';
 import {FOG} from '../levels/weather';
 import type {StageId} from '../levels/courses';
+export {chaserTexture} from './run-art';
 // Drawing for the dynamic parts of a run (see levels/play-dynamics): the wind streaks of a long
 // clean run, the spring and the rope, the chase and the harmless scenery moments. Each draws into
 // the scene's graphics layers: fx in front of the course, w (weather) behind the hero.
@@ -68,34 +69,11 @@ export function drawMoves(g: FxLayers, r: Runner, cam: number, rt: number, ry: n
   });
 }
 
-// Something comes up behind the hero during the chase, closer with each hit.
-export function drawChase(g: FxLayers, r: Runner, rt: number, ry: number, reduced: boolean) {
+// The chase's red glow along the left edge (the chaser itself is a picture, see World and run-art).
+export function drawChase(g: FxLayers, r: Runner) {
   if (!r.chasing || r.state !== 'playing') return;
-  const fx = g.fx,
-    top = -g.view.extraHeight,
-    near = Math.min(2, r.chaseHits),
-    edge = g.view.heroX - 170 + near * 50 + (reduced ? 0 : Math.sin(rt * 5) * 8);
-  // A red glow along the left edge.
-  for (let i = 0; i < 6; i++) fx.fillStyle(0xd0443a, 0.05 * (6 - i)).fillRect(i * 10, top, 10, g.view.height);
-  const kind = CHASERS[r.stage].texture;
-  if (kind === 'wave' || kind === 'whirl') {
-    fx.fillStyle(0x2f7f9a, 0.85).fillEllipse(edge - 90, C.ground - 40, 240, 200);
-    fx.fillStyle(0xe6f4f8, 0.8).fillEllipse(edge - 20, C.ground - 120, 90, 40);
-  } else if (kind === 'giant' || kind === 'suitors') {
-    const n = kind === 'giant' ? 1 : 3;
-    for (let i = 0; i < n; i++) {
-      const x = edge - 60 - i * 55,
-        h = kind === 'giant' ? 200 : 110;
-      fx.fillStyle(0x2a2a33, 0.85).fillRoundedRect(x - 30, C.ground - h, 60, h, 16);
-      fx.fillCircle(x, C.ground - h - 18, kind === 'giant' ? 34 : 18);
-      fx.fillStyle(0xffd76a, 0.9).fillCircle(x + 8, C.ground - h - 20, kind === 'giant' ? 8 : 3);
-    }
-  } else {
-    // Gust, mist or song: rolling shapes in the island's colour.
-    const color = kind === 'mist' ? 0xb48ad8 : kind === 'song' ? 0xf6e2a8 : 0xe8f1f4;
-    for (let i = 0; i < 5; i++)
-      fx.fillStyle(color, 0.55).fillCircle(edge - 40 - i * 34, ry - 30 - ((i * 47 + rt * 90) % 160), 26 - i * 3);
-  }
+  for (let i = 0; i < 6; i++)
+    g.fx.fillStyle(0xd0443a, 0.05 * (6 - i)).fillRect(i * 10, -g.view.extraHeight, 10, g.view.height);
 }
 
 // Harmless scenery moments every few seconds: gulls, a wave's spray, drifting leaves.

@@ -41,19 +41,24 @@ export const COMBO_POINTS = {
   swing: 30,
 } as const;
 export type ComboKind = keyof typeof COMBO_POINTS;
+// The multiplier stops growing at 50; from there every further 50 in a row brings a gift.
+export const STREAK_EVERY = 50;
+export const STREAK_BONUS = 200;
 export const comboMultiplier = (n: number) => (n >= 50 ? 3 : n >= 25 ? 2 : n >= 10 ? 1.5 : 1);
 // The highest combo and combo points one island run can hold (validation bounds).
 export const MAX_COMBO = 400;
 export const MAX_COMBO_POINTS = 60_000;
 
-// Is the run-up [from, to] safe ground: no gap, hazard, low ceiling, platform, wind, current or
+// Is the run-up [from, to] safe ground: no gap, hazard, platform, wind, current or
 // spell, and no monster within reach? Crates and pillars (safe to touch, but they make a hero
-// jump) are kept off only the last stretch before the gate, where the answer is given.
+// jump) and low ceilings are kept off only the last stretch before the gate, where the answer is given.
 function clear(course: Course, from: number, to: number, reach: number) {
   const hit = (x: number, w: number, a = from) => x < to && x + w > a;
   return (
     !course.gaps.some(g => hit(g.x, g.w)) &&
-    !course.obstacles.some(o => (o.role === 'hazard' || isCeiling(o.kind) ? hit(o.x, o.w) : hit(o.x, o.w, to - 420))) &&
+    !course.obstacles.some(o =>
+      o.role === 'hazard' ? hit(o.x, o.w) : hit(o.x, o.w, to - (isCeiling(o.kind) ? 600 : 420)),
+    ) &&
     !course.platforms.some(p => hit(p.x, p.w)) &&
     !course.winds.some(w => hit(w.x, w.w)) &&
     !(course.currents ?? []).some(z => hit(z.x, z.w)) &&
@@ -67,28 +72,46 @@ function clear(course: Course, from: number, to: number, reach: number) {
 // first third of the course.
 export interface Gate {
   x: number;
+  // How far before the gate the way is free of danger: the question shows only within it.
+  lead: number;
   quiz: string;
   // The option the statement names, and whether it is the right answer.
   option: 0 | 1 | 2;
   truth: boolean;
 }
 export const GATE_LEAD = 700;
+// The longest reading run-up looked for (the longest question at a young reader's pace).
+export const GATE_READ = 2600;
+// Can the question be read there without a danger to dodge? Boxes and planks may stand in the way:
+// touching them costs nothing.
+const readable = (course: Course, from: number, to: number) => {
+  const hit = (x: number, w: number) => x < to && x + w > from;
+  return (
+    !course.gaps.some(g => hit(g.x, g.w)) &&
+    !course.obstacles.some(o => o.role === 'hazard' && hit(o.x, o.w)) &&
+    !(course.currents ?? []).some(z => hit(z.x, z.w)) &&
+    !(course.spells ?? []).some(z => hit(z.x, z.w)) &&
+    !course.enemies.some(e => hit(e.x, 80))
+  );
+};
 export const GATE_O: Rect = {x: -22, y: 268, w: 44, h: 44};
 export const GATE_X: Rect = {x: -22, y: 396, w: 44, h: 44};
 export function gateFor(course: Course, seed: string): Gate | null {
   const length = course.length ?? C.length;
-  // Far from every monster if the course allows; a busy course settles for a little less room.
-  for (const reach of [700, 450, 300, 150])
-    for (let x = Math.round(length / 3 / 100) * 100; x < length - 3000; x += 100)
-      if (clear(course, x - GATE_LEAD, x + 160, reach)) {
-        const random = seeded('gate:' + seed),
-          id = quizIds[Math.floor(random() * quizIds.length)],
-          answer = QUIZ_ANSWERS[id],
-          truth = random() < 0.5,
-          wrong = ([0, 1, 2] as const).filter(i => i !== answer),
-          option = truth ? answer : wrong[Math.floor(random() * 2)];
-        return {x, quiz: id, option, truth};
-      }
+  // The longest run-up without a danger comes first (nobody reads while dodging), then distance from
+  // the next monster; a course too busy for either settles for the plain stretch before the gate.
+  for (let lead = GATE_READ; lead >= GATE_LEAD; lead -= 100)
+    for (const reach of [500, 300, 150])
+      for (let x = Math.round(length / 3 / 100) * 100; x <= length - 2400; x += 100)
+        if (readable(course, x - lead, x + 160 + reach) && clear(course, x - GATE_LEAD, x + 160, 0)) {
+          const random = seeded('gate:' + seed),
+            id = quizIds[Math.floor(random() * quizIds.length)],
+            answer = QUIZ_ANSWERS[id],
+            truth = random() < 0.5,
+            wrong = ([0, 1, 2] as const).filter(i => i !== answer),
+            option = truth ? answer : wrong[Math.floor(random() * 2)];
+          return {x, lead, quiz: id, option, truth};
+        }
   return null;
 }
 export const gateStatement = (g: Gate) => {
@@ -108,4 +131,14 @@ export function treasureFor(course: Course): Treasure | null {
   const p = planks[0];
   if (!p) return null;
   return {id: `${course.id}/${course.variant ?? 'classic'}`, x: p.x + p.w / 2 - 18, y: p.y - 118, w: 36, h: 30};
+}
+
+// Someone who has already finished the island meets its first danger after seven seconds instead of
+// up to eighteen: one monster of the island on the open ground of the intro (the same on all three
+// courses), before the first map. A first voyage keeps the quiet start.
+export const EARLY_X = 2420;
+export function withEarlyDanger(course: Course): Course {
+  if (course.enemies.some(e => e.x < EARLY_X + 400)) return course;
+  const kind = course.id === 'cave' ? 'stone' : 'crab';
+  return {...course, enemies: [...course.enemies, {id: `${course.id}-enemy-early`, kind, x: EARLY_X}]};
 }
