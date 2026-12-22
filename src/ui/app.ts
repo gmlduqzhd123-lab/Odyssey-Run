@@ -1296,8 +1296,15 @@ export class App {
         : '와이파이 없이 하려면 섬 받기';
   }
   offlineChip() {
+    // The state is known a moment after the home screen is drawn. The line's place is kept until then:
+    // appearing later, it pushed the buttons below it out from under a finger already coming down.
     const line = this.offlineLine();
-    return button('offline', line, 'text-button offline-chip', line ? '' : 'hidden');
+    return button(
+      'offline',
+      line || '&nbsp;',
+      'text-button offline-chip',
+      line ? '' : this.simple() ? 'hidden' : 'data-empty',
+    );
   }
   missingOffline(id: StageId) {
     const o = this.offline;
@@ -1305,10 +1312,11 @@ export class App {
   }
   offlineMarks() {
     const line = this.ui.querySelector<HTMLElement>('.offline-chip');
-    if (line) {
+    // 처음 모드 keeps no place (its line is rare), so there it waits for the next visit to this screen.
+    if (line && !line.hidden) {
       const text = translate(this.offlineLine());
-      if (line.textContent !== text) line.textContent = text;
-      line.hidden = !text;
+      if (text && line.textContent !== text) line.textContent = text;
+      line.toggleAttribute('data-empty', !text);
     }
     this.ui.querySelectorAll<HTMLElement>('.offline-mark').forEach(m => {
       m.hidden = !this.missingOffline(m.dataset.stage as StageId);

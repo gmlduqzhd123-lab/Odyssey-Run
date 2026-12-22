@@ -30,6 +30,13 @@ try {
   });
   await p.goto(url);
   await p.waitForSelector('.home');
+  await p.evaluate(() => document.fonts.ready.then(() => {}));
+  const settingsAt = () =>
+      p
+        .locator('[data-action="settings"]')
+        .first()
+        .evaluate(b => Math.round(b.getBoundingClientRect().y)),
+    placed = await settingsAt();
   await p.evaluate(async () => {
     await navigator.serviceWorker.ready;
     if (!navigator.serviceWorker.controller)
@@ -37,6 +44,10 @@ try {
         navigator.serviceWorker.addEventListener('controllerchange', () => resolve(), {once: true}),
       );
   });
+  // The offline line appears as the first install ends: the buttons must stay where a finger aims.
+  await expect(p.locator('.home .offline-chip')).toBeVisible();
+  await expect(p.locator('.home .offline-chip')).toContainText('와이파이 없이');
+  expect(await settingsAt()).toBe(placed);
   const tap = async (s: string) => tapIn(p, s);
   await tap('[data-action="settings"]');
   await p.locator('[data-setting="music"]').uncheck();
