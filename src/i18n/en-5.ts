@@ -1447,4 +1447,17 @@ export const EN_5: Record<string, string> = {
   '「숙이기」 버튼 꾹 · 낮은 곳 지나기': 'Hold the Duck button · go under low places',
   '먼 배경은 아주 천천히만 움직여요. 켜면 배경이 완전히 멈추고, 장식 무늬와 바람 표시도 줄여요. 달리기·점프와 위험 신호는 유지돼요.':
     'The far background moves only very slowly. Turn this on to stop it completely and to reduce decorative patterns and wind marks. Running, jumping and danger signals stay.',
+  '나누어 보기': 'Sections',
+  '⚔ 보스': '⚔ Bosses',
+  '∞ 끝없는 항해': '∞ Endless voyage',
+  '오늘 · 함께 · 만들기': 'Today · Together · Build',
+  도장: 'Stamps',
+  별자리: 'Constellations',
+  '이야기 · 길': 'Stories · Paths',
+  '퀴즈 · 읽기': 'Quiz · Reading',
+  '소리 · 화면': 'Sound · Screen',
+  '조작 · 도움': 'Controls · Help',
+  '설치 · 기록': 'Install · Records',
+  '수업 · 선생님': 'Class · Teacher',
+  이어서: 'Continue',
 };

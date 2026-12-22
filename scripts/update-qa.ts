@@ -4,6 +4,7 @@ import {readFile, writeFile} from 'node:fs/promises';
 import {extname, resolve} from 'node:path';
 import {chromium, expect} from '@playwright/test';
 import {existsSync} from 'node:fs';
+import {tapIn} from './qa-tabs';
 const original = JSON.parse(await readFile('dist/offline-manifest.json', 'utf8')),
   sw = await readFile('dist/sw.js', 'utf8'),
   versionA = original.version,
@@ -93,7 +94,7 @@ try {
   });
   expect(legacy).toEqual({own: false, foreign: 'keep foreign asset'});
   results.push({legacyAppAssetsRemoved: true, foreignLegacyCachePreserved: true});
-  const tap = async (s: string) => p.locator(s).first().tap();
+  const tap = async (s: string) => tapIn(p, s);
   await tap('[data-action="settings"]');
   await p.locator('[data-setting="music"]').uncheck();
   await p.locator('[data-setting="sfx"]').uncheck();

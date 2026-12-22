@@ -19,8 +19,7 @@ import {ENEMY_TYPES} from '../levels/enemies';
 import {heroPose, itemPose, enemyPose, obstaclePose} from '../rendering/poses';
 import {HOME_FILES, GAME_FILES, backgroundFiles} from '../assets/loading';
 import {GATE_O, GATE_X, gateStatement} from '../levels/play-extras';
-import {drawAdventure, drawChase, drawMoves, drawScenery, drawSpeed, drawWeather, type FxLayers} from './run-fx';
-import {chaserTexture} from './run-art';
+import type {FxLayers} from './run-fx';
 import {CHASERS} from '../levels/play-dynamics';
 // Phaser measures text with '|MÉqgy'; without the É the accented-letter font file is not
 // fetched for Korean and English players.
@@ -54,6 +53,8 @@ const PAINTED_BASE = 356,
   SOFTEN = 3.5;
 // The night route's painted stars would read as collectible starlight: cool them to blue.
 const PAINTED_TINT: Record<string, number> = {'view-night': 0x8f9cc8};
+// The drawing of a run's moving parts loads with the first island, not with the start screen.
+let paint: typeof import('./run-fx') | null = null;
 export class World extends Phaser.Scene {
   private bg: Phaser.GameObjects.Image[][] = [];
   private ground!: Phaser.GameObjects.Graphics;
@@ -264,6 +265,7 @@ export class World extends Phaser.Scene {
     this.host.loaded();
   }
   async prepare(stage: StageId, onProgress: (n: number) => void = () => {}): Promise<void> {
+    paint ??= await import('./run-fx');
     if (this.preparing) {
       // A failed earlier request must not fail this one; it retries with its own files.
       await this.preparing.catch(() => {});
@@ -704,12 +706,12 @@ export class World extends Phaser.Scene {
   private drawChaser(r: Runner, rt: number, reduced: boolean) {
     const on = r.chasing && !this.posed,
       kind = CHASERS[r.stage].texture;
-    drawChase(this.layers, r);
-    if (!on || kind === 'giant') {
+    paint?.drawChase(this.layers, r);
+    if (!on || kind === 'giant' || !paint) {
       this.chaser?.setVisible(false);
       return;
     }
-    const key = chaserTexture(this, kind);
+    const key = paint!.chaserTexture(this, kind);
     this.chaser ??= this.add.image(0, 0, key).setOrigin(1, 1).setDepth(this.hero.depth);
     this.children.moveBelow(this.chaser, this.hero);
     const near = Math.min(2, r.chaseHits),
@@ -1016,12 +1018,12 @@ export class World extends Phaser.Scene {
       });
     }
     this.drawKinds(r, cam, rt, reduced);
-    drawAdventure(this.layers, r, cam, reduced);
+    paint?.drawAdventure(this.layers, r, cam, reduced);
     this.drawExtras(r, cam, rt);
-    drawMoves(this.layers, r, cam, rt, ry);
-    drawWeather(this.layers, r, reduced);
-    drawSpeed(this.layers, r, rt, reduced);
-    drawScenery(this.layers, r, rt, reduced);
+    paint?.drawMoves(this.layers, r, cam, rt, ry);
+    paint?.drawWeather(this.layers, r, reduced);
+    paint?.drawSpeed(this.layers, r, rt, reduced);
+    paint?.drawScenery(this.layers, r, rt, reduced);
     this.drawChaser(r, rt, reduced);
     this.drawGhost(r, cam);
     this.drawHero(r, ry, reduced);

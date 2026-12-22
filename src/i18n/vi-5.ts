@@ -1431,4 +1431,17 @@ export const VI_5: Record<string, string> = {
   '「숙이기」 버튼 꾹 · 낮은 곳 지나기': 'Giữ nút Cúi · chui qua chỗ thấp',
   '먼 배경은 아주 천천히만 움직여요. 켜면 배경이 완전히 멈추고, 장식 무늬와 바람 표시도 줄여요. 달리기·점프와 위험 신호는 유지돼요.':
     'Phông nền xa chỉ chuyển động rất chậm. Bật lên thì nền dừng hẳn, hoa văn trang trí và dấu gió cũng giảm. Chạy, nhảy và tín hiệu nguy hiểm vẫn giữ nguyên.',
+  '나누어 보기': 'Các phần',
+  '⚔ 보스': '⚔ Trùm',
+  '∞ 끝없는 항해': '∞ Hành trình bất tận',
+  '오늘 · 함께 · 만들기': 'Hôm nay · Cùng chơi · Tạo',
+  도장: 'Con dấu',
+  별자리: 'Chòm sao',
+  '이야기 · 길': 'Chuyện · Đường',
+  '퀴즈 · 읽기': 'Câu đố · Đọc',
+  '소리 · 화면': 'Âm thanh · Màn hình',
+  '조작 · 도움': 'Điều khiển · Trợ giúp',
+  '설치 · 기록': 'Cài đặt · Kỷ lục',
+  '수업 · 선생님': 'Lớp học · Giáo viên',
+  이어서: 'Tiếp tục',
 };

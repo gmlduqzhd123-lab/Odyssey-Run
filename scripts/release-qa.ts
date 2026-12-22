@@ -7,6 +7,7 @@ import {bossInputs} from '../src/levels/bosses';
 import {STAGES} from '../src/levels/courses';
 import {stampIds} from '../src/levels/adventure';
 import {dailySpec, koreanDay} from '../src/levels/daily';
+import {tapIn, openTab} from './qa-tabs';
 const url = process.env.QA_URL || 'http://localhost:4176/Odyssey-Run/',
   engine = process.env.QA_ENGINE || 'chromium',
   prefix = (process.env.QA_PREFIX || `roadmap-${engine}`) + (process.env.QA_PART ? `-part${process.env.QA_PART}` : ''),
@@ -54,7 +55,7 @@ try {
   expect(requests.some(u => u.includes('odysseus-run-native'))).toBe(false);
   expect(requests.some(u => u.includes('monsters-'))).toBe(false);
   results.push({homeDeferredGameplay: true});
-  const tap = async (s: string) => p.locator(s).first().tap(),
+  const tap = async (s: string) => tapIn(p, s),
     finishCount = async () => {
       let i = 0;
       while ((await p.locator('.countdown').count()) && i++ < 300) await p.clock.runFor(17);
@@ -123,6 +124,7 @@ try {
     await tap('[data-action="settings"]');
     await p.locator('[data-setting="music"]').uncheck();
     await p.locator('[data-setting="sfx"]').uncheck();
+    await openTab(p, '#quality');
     await p.locator('#quality').selectOption('low');
     const lowPixels = await p.locator('#game canvas').evaluate((el: any) => el.width * el.height);
     await p.locator('#quality').selectOption('high');

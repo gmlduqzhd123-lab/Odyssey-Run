@@ -24,6 +24,9 @@ import {shareView, duoModule, duoView} from './app-shared';
 // The special voyages: shared links and QR codes, contests, the course maker, two sailors, the gallery, the prologue, endless and shuffled routes, rivals, bosses and the daily voyage. Methods of App (see ui/app),
 // kept here to keep that file readable.
 export const specialMethods = {
+  challenges(this: App) {
+    this.menuPage(m => this.set(m.challengesMarkup(this), 'challenges'));
+  },
   // Shared records arrive in the URL fragment; read once and drop it so a reload does not repeat it.
   takeLink(this: App) {
     if (!/^#[gcrm]=/.test(location.hash)) return '';
@@ -163,15 +166,6 @@ export const specialMethods = {
       `<div class="veil"><section class="panel"><span class="eyebrow">PROLOGUE</span><h1 tabindex="-1">🎓 ${PROLOGUE_TITLE}</h1><p>트로이를 떠나는 30초 연습 항해예요. 점프, 숙이기, 몬스터 밟기, 스프링, 밧줄, 추격을 하나씩 해 봐요. 화면 위 안내를 따라가면 돼요.</p><p class="muted">연습이라 기록·지도·해금에는 반영하지 않아요.</p>${button('start', '출발 →', 'primary large')}${button('home', '돌아가기', 'secondary')}</section></div>`,
       'prepare',
     );
-  },
-  endlessCards(this: App) {
-    return `<section class="endless-section"><span class="eyebrow">ENDLESS VOYAGE</span><h2>끝없는 항해</h2><p>섬의 여섯 구간이 날마다 다른 순서로 이어져요. 체력이 다할 때까지 얼마나 멀리 갈 수 있을까요? 지도는 나오지 않고 일반 기록과 따로 남겨요.</p><div class="trial-grid stages">${STAGES.map(
-      id => {
-        const open = this.store.data.stages[id].complete,
-          r = this.store.data.endless[id];
-        return `<section class="trial-card"><h2>${COURSES[id].name}</h2><p>${r ? `최고 ${Math.floor(r.bestDistance / 10).toLocaleString()}m · ${sectionsPassed(r.bestDistance)}구간 · ${r.bestScore.toLocaleString()}점` : '아직 기록 전'}</p>${button('endless:' + id, open ? '끝없는 항해 출발' : '해당 섬 완주 후 열려요', 'primary', open ? '' : 'disabled')}${open ? button('shuffle:' + id, '🔀 오늘의 셔플 항로', 'secondary') : ''}</section>`;
-      },
-    ).join('')}</div></section>`;
   },
   async prepareEndless(this: App, id: StageId) {
     if (!this.store.data.stages[id].complete) {
@@ -322,22 +316,6 @@ export const specialMethods = {
       }),
     );
   },
-  challenges(this: App) {
-    this.abandon();
-    this.world.showHome();
-    this.set(
-      `<div class="page challenges">${this.header('특별 항해')}<div class="page-heading"><span class="eyebrow">READ THE PATTERN</span><h1 tabindex="-1">예고를 읽고, 한 번 더!</h1><p>일반 항로의 점수·지도·해금과 별도로 기록해요.</p></div><div class="trial-grid stages">${STAGES.map(
-        id => {
-          const open = this.store.data.stages[id].complete,
-            r = this.store.data.expeditions.bosses[id];
-          return `<section class="trial-card">${regionArt(STAGE_VIEW[id], 'prepare-art')}<h2>${BOSSES[id].name}</h2><p>${BOSSES[id].description}</p><small>30초 · 체력 3 · 예고 후 공격 · 아이템 없음</small><p>${r ? `최고 ${r.bestScore}점 · ${r.complete ? '✓ 돌파' : '다시 도전'}` : '아직 도전 전'}</p>${button('boss:' + id, open ? '보스 도전' : '해당 섬 완주 후 열려요', 'primary', open ? '' : 'disabled')}</section>`;
-        },
-      ).join(
-        '',
-      )}</div>${this.endlessCards()}${this.dailyCard()}<section class="daily-card"><span class="eyebrow">PROLOGUE</span><h2>🎓 프롤로그: 트로이 탈출</h2><p>점프·숙이기·밟기·스프링·밧줄·추격을 한 칸씩 연습하는 30초 항해예요.${this.store.data.play.prologue ? ' ✓ 연습 완료' : ''}</p>${button('prologue', '연습 항해 출발', 'secondary')}</section><section class="daily-card"><span class="eyebrow">TWO SAILORS, ONE SCREEN</span><h2>👥 둘이서 번갈아 달리기</h2><p>한 화면에서 두 명이 같은 코스를 차례로 달리고 팀 점수를 만들어요.</p>${button('duo', '둘이서 달리기', 'primary')}</section><section class="daily-card"><span class="eyebrow">BUILD YOUR OWN VOYAGE</span><h2>⚒ 나만의 코스 만들기</h2><p>열 칸에 블록을 골라 코스를 만들고 QR로 친구에게 보내요.</p>${button('maker', '코스 만들기', 'primary')}</section><section class="daily-card"><span class="eyebrow">FOR TEACHERS</span><h2>교사용 대회</h2><p>코스를 정해 QR로 학생을 초대하고, 결과 QR을 찍어 순위를 모아요.</p>${button('contests', '대회 열기·순위 보기', 'secondary')}</section></div>`,
-      'challenges',
-    );
-  },
   async prepareBoss(this: App, id: StageId) {
     if (!this.store.data.stages[id].complete) {
       this.challenges();
@@ -350,11 +328,6 @@ export const specialMethods = {
       `<div class="veil"><section class="panel"><span class="eyebrow">BOSS ENCOUNTER</span><h1 tabindex="-1">${BOSSES[id].name}</h1><p>${BOSSES[id].description}</p><ol>${BOSSES[id].phases.map(p => `<li>${p}</li>`).join('')}</ol><p>30초 · 아이템 없음 · 체력과 점프는 일반 항해와 같아요.<br>보스 도전의 최고 기록만 남겨요.</p>${button('start', '보스 도전 시작', 'primary')}${button('challenges', '돌아가기', 'secondary')}</section></div>`,
       'prepare',
     );
-  },
-  dailyCard(this: App) {
-    const d = dailySpec(),
-      r = this.store.data.expeditions.daily.find(r => r.date === d.date);
-    return `<section class="daily-card"><span class="eyebrow">TODAY’S VOYAGE · ${d.date} 한국 날짜</span><h2>${d.name}</h2><p>${d.description}</p><p>출항의 해변 · ${VARIANT_LABELS.beach[d.variant].name} · 약 75초</p><p>${r ? `최고 ${r.bestScore}점 · ${r.complete ? '✓ 오늘 도전 성공' : '다시 도전할 수 있어요'}` : '오늘의 첫 항해를 시작해 보세요.'}</p>${button('daily', '오늘의 항해 시작', 'primary')}<small>기기 시각을 사용해요. 최근 14일을 보관하며 온라인 순위는 제공하지 않아요.</small></section>`;
   },
   async prepareDaily(this: App) {
     const d = dailySpec();

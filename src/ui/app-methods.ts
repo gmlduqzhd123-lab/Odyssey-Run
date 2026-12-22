@@ -17,7 +17,6 @@ export interface SpecialMethods {
   secondHero(): 'odysseus' | 'penelope' | 'telemachus' | 'athena';
   finishDuo(): void;
   prologueRun(): Promise<void>;
-  endlessCards(): string;
   prepareEndless(id: StageId): Promise<void>;
   prepareShuffle(id: StageId): Promise<void>;
   finishShuffle(): void;
@@ -32,7 +31,6 @@ export interface SpecialMethods {
   shareImage(): Promise<void> | undefined;
   challenges(): void;
   prepareBoss(id: StageId): Promise<void>;
-  dailyCard(): string;
   prepareDaily(): Promise<void>;
   finishSpecial(): void;
   damageSummary(): string;

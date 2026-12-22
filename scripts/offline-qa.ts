@@ -4,6 +4,7 @@ import {existsSync} from 'node:fs';
 import {writeFile} from 'node:fs/promises';
 import {routeInputs} from './check-routes';
 import {STAGES} from '../src/levels/courses';
+import {tapIn} from './qa-tabs';
 const url = process.env.QA_URL || 'http://localhost:4176/Odyssey-Run/',
   prefix = process.env.QA_PREFIX || 'roadmap-offline',
   production = url.startsWith('https:');
@@ -36,7 +37,7 @@ try {
         navigator.serviceWorker.addEventListener('controllerchange', () => resolve(), {once: true}),
       );
   });
-  const tap = async (s: string) => p.locator(s).first().tap();
+  const tap = async (s: string) => tapIn(p, s);
   await tap('[data-action="settings"]');
   await p.locator('[data-setting="music"]').uncheck();
   await p.locator('[data-setting="sfx"]').uncheck();

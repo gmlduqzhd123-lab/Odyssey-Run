@@ -1,6 +1,7 @@
 import './qa-defaults';
 import {chromium, type Page} from '@playwright/test';
 import {existsSync} from 'node:fs';
+import {openTab} from './qa-tabs';
 // Finds text that is cut off by a clipping box or drawn over other text, on every menu screen,
 // at the viewport sizes classrooms use, in each language, with an empty and a played save.
 const url = process.env.QA_URL || 'http://localhost:4176/Odyssey-Run/',
@@ -28,13 +29,19 @@ const VIEWPORTS = [
   {name: 'phone-portrait-390', width: 390, height: 664, touch: true},
 ];
 const RESULT_SIZES = ['chromebook-1024', 'phone-844', 'phone-portrait-390'];
+const TAB_SIZES = ['phone-844', 'phone-667', 'phone-bars-740', 'phone-portrait-390'];
 const RUN_SIZES = ['short-1280', 'phone-844', 'phone-667', 'phone-bars-658', 'phone-bars-740', 'phone-portrait-390'];
 // Screens reached by a button on the home page (or a page reached from there).
-const SCREENS: [string, string[], string[]?][] = [
+type Screen = [string, string[], string[]?];
+const SCREENS: Screen[] = [
   ['home', []],
   ['islands', ['islands']],
   ['prepare', ['islands', 'stage:beach']],
   ['challenges', ['challenges']],
+  // The other tabs of the pages that are split up on phones (one page elsewhere).
+  ...[1, 2].map((n): Screen => [`challenges-tab${n}`, ['challenges', `opt:tab:challenges:${n}`], TAB_SIZES]),
+  ...[1, 2, 3].map((n): Screen => [`journal-tab${n}`, ['journal', `opt:tab:journal:${n}`], TAB_SIZES]),
+  ...[1, 2, 3].map((n): Screen => [`settings-tab${n}`, ['settings', `opt:tab:settings:${n}`], TAB_SIZES]),
   ['contests', ['challenges', 'contests']],
   ['wardrobe', ['wardrobe']],
   ['harbor', ['harbor']],
@@ -149,6 +156,12 @@ const SCAN = `(() => {
     const need = size >= 24 || (bold && size >= 18.66) ? 3 : 4.5;
     return ratio < need ? ratio.toFixed(2) + ':1 ' + cs.color + ' on rgb(' + bg.slice(0, 3).join(',') + ')' : '';
   };
+  // A dialog's start button stays pinned over its scrolled text; at the end of the scroll nothing
+  // lies under it, so real collisions there are still found.
+  for (const bar of document.querySelectorAll('.veil .panel-actions')) {
+    const panel = bar.closest('.panel');
+    if (panel) panel.scrollTop = panel.scrollHeight;
+  }
   const walker = document.createTreeWalker(document.querySelector('#app'), NodeFilter.SHOW_TEXT);
   for (let n = walker.nextNode(); n; n = walker.nextNode()) {
     const text = (n.nodeValue || '').trim(), el = n.parentElement;
@@ -235,6 +248,9 @@ async function go(p: Page, steps: string[]) {
   await p.goto(url);
   await p.waitForSelector('.home', {timeout: 30000});
   for (const s of steps) {
+    const field = s.match(/^(?:fill|check):(.*)$/)?.[1].split('=')[0];
+    if (!/^(pref|opt|wait|until|key|media):/.test(s))
+      await openTab(p, field ?? `[data-action="${s.replace(/"/g, '')}"]`);
     if (s.startsWith('wait:')) await p.waitForTimeout(Number(s.slice(5)));
     else if (s.startsWith('key:')) await p.keyboard.press(s.slice(4));
     // until:selector waits (up to two minutes) for something to appear, such as the result screen.
@@ -263,6 +279,7 @@ async function go(p: Page, steps: string[]) {
     // pref:name turns a preference on through its settings toggle, then comes back to the start screen.
     else if (s.startsWith('pref:')) {
       await p.locator('[data-action="settings"]:visible').first().click();
+      await openTab(p, `[data-pref="${s.slice(5)}"]`);
       await p.locator(`[data-pref="${s.slice(5)}"]`).check({force: true});
       await p.goto(url);
       await p.waitForSelector('.home');

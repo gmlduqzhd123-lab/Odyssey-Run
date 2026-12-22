@@ -44,6 +44,7 @@ import {
 import {oldLayout} from '../storage/journal';
 import {VARIANTS, VARIANT_LABELS} from '../levels/variants';
 import {courseKey, isVariant, type VariantId} from '../levels/course-ids';
+import {showTab} from './tabs';
 import {padConnected, Controls} from '../input/controls';
 import {Sound} from '../systems/audio';
 import {vibrate} from '../systems/haptics';
@@ -124,6 +125,8 @@ import {
   pageViews,
   shareView,
   settingsModule,
+  menuModule,
+  menuPages,
   settingsView,
   readingView,
   wordCards,
@@ -322,7 +325,9 @@ export class App {
         const idle = (window as Window & {requestIdleCallback?: (f: () => void) => void}).requestIdleCallback;
         // So are the contact outlines every run needs (a run waits for them if they are late).
         const soon = () =>
-          void Promise.all([settingsView(), loadContactMasks(), loadQuizText(), loadRunner()]).catch(() => {});
+          void Promise.all([settingsView(), menuPages(), loadContactMasks(), loadQuizText(), loadRunner()]).catch(
+            () => {},
+          );
         if (idle) idle(soon);
         else setTimeout(soon, 1500);
       },
@@ -584,13 +589,23 @@ export class App {
   private scrollMemo = new Map<string, number>();
   private place = '';
   scanner: BoardScanner | null = null;
+  // Someone who has finished an island goes straight back to where they were: the island last opened,
+  // or the next one if that is done. The voyage map stays one tap away.
+  resumeButton() {
+    const save = this.store.data,
+      at = STAGES.indexOf(save.lastStage),
+      next = STAGES.slice(at).find(id => !save.stages[id].complete) ?? save.lastStage;
+    if (!STAGES.some(id => save.stages[id].complete) || !unlocked(save, next) || !this.lock.lessonOpen(next))
+      return button('islands', '항해 시작 <span>↗</span>', 'primary large');
+    return `<button data-action="stage:${next}" class="primary large resume"><small>이어서</small><b>${COURSES[next].name} <span>→</span></b></button>${button('islands', '항해 지도', 'secondary')}`;
+  }
   home() {
     this.rival = null;
     this.abandon();
     this.world.showHome();
     const done = returnedHome(this.store.data);
     this.set(
-      `<div class="home">${this.header('ODYSSEY RUN', 'home')}<div class="home-copy"><span class="eyebrow"><i></i> 작은 영웅의 긴 귀환</span><h1 tabindex="-1">오디세이 런<span>이타카로!</span></h1><p>별자리를 잇고, 숨은 이야기를 찾고,<br>우리만의 항구를 완성하러 떠나요.</p><div class="home-actions">${button('islands', '항해 시작 <span>↗</span>', 'primary large')}${this.simple() ? '' : button('codex', icon('map') + ' 지도 도감', 'secondary')}</div>${this.simple() ? '<p class="first-hint"><b>점프와 숙이기, 두 가지만으로 장애물을 피해 달리는 게임이에요.</b><br>처음이라면 「항해 시작」을 누르고 연습 항해부터 해 보세요.</p>' : ''}<div class="home-status"${this.simple() ? ' hidden' : ''}>${done ? '⚑ 귀환 완료 · ' : ''}도장 ${this.store.data.journal.stamps.length}/${stampIds.length} · 별자리 ${this.store.data.journal.constellations.length}/${constellationIds.length} · 이야기 ${this.store.data.journal.stories.length}/${storyIds.length}</div>${this.offlineChip()}${this.offline?.waiting ? `<div class="update-bar" role="status"><span>새 버전이 준비됐어요.</span>${button('update', '지금 업데이트', 'secondary')}</div>` : ''}</div><div class="hero-caption"><span>${this.hero().eyebrow}</span><b>${this.hero().title}</b><i>${this.hero().line}</i></div>${((more: string) => (this.simple() ? `<details class="home-bottom home-more"><summary>더 보기</summary>${more}</details>` : `<div class="home-bottom">${more}</div>`))(`${button('challenges', '⚔ 특별 항해', 'text-button')}${button('wardrobe', '♧ 영웅의 옷장', 'text-button')}${button('harbor', '⚓ 나의 항구', 'text-button')}${button('journal', '✧ 모험 수첩', 'text-button')}${button('feats', '🏅 업적', 'text-button')}${button('chronicle', '📜 연대기', 'text-button')}${this.simple() ? button('codex', '🗺 지도 도감', 'text-button') : ''}${button('settings', '⚙ 설정', 'text-button')}${button('quit', '게임 종료', 'text-button')}`)}</div>`,
+      `<div class="home">${this.header('ODYSSEY RUN', 'home')}<div class="home-copy"><span class="eyebrow"><i></i> 작은 영웅의 긴 귀환</span><h1 tabindex="-1">오디세이 런<span>이타카로!</span></h1><p>별자리를 잇고, 숨은 이야기를 찾고,<br>우리만의 항구를 완성하러 떠나요.</p><div class="home-actions">${this.resumeButton()}${this.simple() ? '' : button('codex', icon('map') + ' 지도 도감', 'secondary')}</div>${this.simple() ? '<p class="first-hint"><b>점프와 숙이기, 두 가지만으로 장애물을 피해 달리는 게임이에요.</b><br>처음이라면 「항해 시작」을 누르고 연습 항해부터 해 보세요.</p>' : ''}<div class="home-status"${this.simple() ? ' hidden' : ''}>${done ? '⚑ 귀환 완료 · ' : ''}도장 ${this.store.data.journal.stamps.length}/${stampIds.length} · 별자리 ${this.store.data.journal.constellations.length}/${constellationIds.length} · 이야기 ${this.store.data.journal.stories.length}/${storyIds.length}</div>${this.offlineChip()}${this.offline?.waiting ? `<div class="update-bar" role="status"><span>새 버전이 준비됐어요.</span>${button('update', '지금 업데이트', 'secondary')}</div>` : ''}</div><div class="hero-caption"><span>${this.hero().eyebrow}</span><b>${this.hero().title}</b><i>${this.hero().line}</i></div>${((more: string) => (this.simple() ? `<details class="home-bottom home-more"><summary>더 보기</summary>${more}</details>` : `<div class="home-bottom">${more}</div>`))(`${button('challenges', '⚔ 특별 항해', 'text-button')}${button('wardrobe', '♧ 영웅의 옷장', 'text-button')}${button('harbor', '⚓ 나의 항구', 'text-button')}${button('journal', '✧ 모험 수첩', 'text-button')}${button('feats', '🏅 업적', 'text-button')}${button('chronicle', '📜 연대기', 'text-button')}${this.simple() ? button('codex', '🗺 지도 도감', 'text-button') : ''}${button('settings', '⚙ 설정', 'text-button')}${button('quit', '게임 종료', 'text-button')}`)}</div>`,
       'home',
     );
     this.placeHeroCaption();
@@ -1102,6 +1117,15 @@ export class App {
   quizRetry = false;
   // "scene:id" or "scene:id:line"; after a result screen the story returns to the island list.
   sceneBack = 'chronicle';
+  menuPage(show: (pages: NonNullable<typeof menuModule>) => void) {
+    if (!menuModule) {
+      void this.later(menuPages, () => this.menuPage(show));
+      return;
+    }
+    this.abandon();
+    this.world.showHome();
+    show(menuModule);
+  }
   settings() {
     if (!settingsModule) {
       void this.later(settingsView, () => this.settings());
@@ -1435,6 +1459,7 @@ export class App {
   // Buttons carry "name" or "name:argument" in data-action. Routes with an argument come first.
   readonly argRoutes: [string, (arg: string) => void][] = [
     ['download-stage:', id => STAGES.includes(id as StageId) && void this.offline.download(id as StageId)],
+    ['tab:', arg => showTab(this.ui, arg)],
     ['equip:', arg => this.equip(arg)],
     ['hero:', id => this.chooseHero(id)],
     ['endless:', id => STAGES.includes(id as StageId) && void this.prepareEndless(id as StageId)],

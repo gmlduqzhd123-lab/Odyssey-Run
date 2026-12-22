@@ -21,6 +21,9 @@ export const shareView = () => import('./share-view');
 // The settings page loads just after the home screen, while the device is idle (or on first use).
 export let settingsModule: typeof import('./settings-view') | null = null;
 export const settingsView = () => import('./settings-view').then(m => (settingsModule = m));
+// The special voyages, the journal and the harbor load the same way.
+export let menuModule: typeof import('./menu-pages') | null = null;
+export const menuPages = () => import('./menu-pages').then(m => (menuModule = m));
 // The teacher's contest pages and the course maker load on first use.
 export const contestView = () => import('./contest-view');
 export const makerView = () => import('./maker-view');

@@ -49,25 +49,10 @@ export const learningMethods = {
     void this.bookPage(b => this.set(b.bestiaryPage(this.header('항해 도감')), 'bestiary'));
   },
   journal(this: App) {
-    this.abandon();
-    this.world.showHome();
-    const j = this.store.data.journal;
-    this.set(
-      `<div class="page journal">${this.header('모험 수첩')}<div class="page-heading"><span class="eyebrow">YOUR OWN ODYSSEY</span><h1 tabindex="-1">나만의 모험을 채워요</h1><p>도전 도장과 발견은 결과 화면에서 기록돼요. 점수와 별빛을 소비하지 않아요.</p></div>${bookNav('journal')}${journalCards(j)}<section class="journal-section"><h2>다시 달릴 항로</h2><p>${STAGES.map(id => `${COURSES[id].name}: ${j.routes.includes(id + '-upper') ? '✓ 높은 길' : '○ 높은 길'} · ${j.routes.includes(id + '-lower') ? '✓ 아래 길' : '○ 아래 길'}`).join('<br>')}</p></section><section class="journal-section"><h2>신화 퀴즈</h2><p>맞힌 문제 ${this.store.data.quiz.length} / ${quizIds.length}</p>${button('quiz', '한 문제 풀기', 'secondary')}<p>📒 오답 노트 ${this.store.data.play.missed.length}문제 · 다시 맞힌 문제 ${this.store.data.play.mastered}</p>${this.store.data.play.missed.length ? button('retry', '오답 노트 풀기', 'secondary') : ''}</section><section class="journal-section"><h2>읽기와 낱말</h2><p>완주한 섬의 짧은 글을 읽고 답해요. 다 읽은 섬 ${this.store.data.play.readings.length}/${STAGES.length}</p><div class="button-row">${button('readings', '📖 섬 이야기 읽기', 'secondary')}${button('cards', '📇 인물 낱말 카드', 'secondary')}</div></section><section class="journal-section"><h2>오디세이아 연대기</h2><p>트로이에서 이타카까지, 완주한 섬의 그림 이야기를 다시 봐요.</p>${button('chronicle', '연대기 보기', 'secondary')}</section><section class="journal-section"><h2>업적과 주간 도전</h2><p>배지·이번 주 도전·항해 달력을 한눈에 봐요.</p>${button('feats', '업적 보기', 'secondary')}</section><div class="page-foot">${button('islands', '다음 모험으로 →', 'primary')}</div></div>`,
-      'journal',
-    );
+    this.menuPage(m => this.set(m.journalMarkup(this), 'journal'));
   },
   harbor(this: App) {
-    this.abandon();
-    this.world.showHome();
-    const save = this.store.data,
-      done = STAGES.filter(id => save.stages[id].complete).length,
-      maps = STAGES.reduce((n, id) => n + save.stages[id].maps.length, 0),
-      unlocks = harborUnlocks(save.journal, done, maps);
-    this.set(
-      `<div class="page harbor">${this.header('이타카 항구')}<div class="page-heading"><span class="eyebrow">A HOME WORTH RETURNING TO</span><h1 tabindex="-1">모험이 쌓이는 우리 항구</h1><p>배·등대·동료의 집·별빛 깃발·축제를 하나씩 완성해요. ${unlocks.filter(Boolean).length}/5 완성</p></div><div class="harbor-picture">${harborArt(unlocks, save.preferences.sail)}</div><div class="harbor-checklist">${harborRequirements.map((text, i) => `<span class="${unlocks[i] ? 'complete' : ''}">${unlocks[i] ? '✓' : '○'} ${text}</span>`).join('')}</div><div class="page-foot">${button('islands', '항구를 위한 모험 →', 'primary')}${button('journal', '모험 수첩', 'secondary')}</div></div>`,
-      'harbor',
-    );
+    this.menuPage(m => this.set(m.harborMarkup(this), 'harbor'));
   },
   discovery(this: App, id: string) {
     const story = Object.values(ADVENTURE_PLANS)

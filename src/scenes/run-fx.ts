@@ -5,6 +5,7 @@ import {ROPE_END, ROPE_TOP} from '../levels/play-dynamics';
 import {seeded} from '../levels/endless';
 import {FOG} from '../levels/weather';
 import type {StageId} from '../levels/courses';
+export {chaserTexture} from './run-art';
 // Drawing for the dynamic parts of a run (see levels/play-dynamics): the wind streaks of a long
 // clean run, the spring and the rope, the chase and the harmless scenery moments. Each draws into
 // the scene's graphics layers: fx in front of the course, w (weather) behind the hero.
