@@ -37,6 +37,10 @@ try {
   // the locked weather is not shown.
   const start = (await p.locator('[data-action="start"]').boundingBox())!;
   expect(start.y + start.height).toBeLessThan(800);
+  for (const size of [{width: 667, height: 375}, p.viewportSize()!]) {
+    await p.setViewportSize(size);
+    await expect(p.locator('[data-action="start"]')).toBeInViewport({ratio: 1});
+  }
   await expect(p.locator('.more-options')).not.toHaveAttribute('open');
   await expect(p.locator('.weather-picker')).toHaveCount(0);
   await shot('prepare');
@@ -56,6 +60,11 @@ try {
   await expect(p.locator('.star-checklist li')).toHaveCount(3);
   await expect(p.locator('.result-more')).not.toHaveAttribute('open');
   await expect(p.locator('.mission-badge')).toHaveCount(0);
+  // Running again never needs a scroll, on a phone either.
+  for (const size of [{width: 667, height: 375}, p.viewportSize()!]) {
+    await p.setViewportSize(size);
+    await expect(p.locator('.panel-actions [data-action="restart"]')).toBeInViewport({ratio: 1});
+  }
   await shot('result');
   // The teacher's switch turns it off for the device.
   await tap('[data-action="islands"]');

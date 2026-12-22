@@ -25,6 +25,11 @@ test('every island course has a hidden chest above a plank and an O/X gate on pl
       assert.ok(g, `${stage}/${variant} gate`);
       assert.ok(!course.gaps.some(x => x.x < g.x + 160 && x.x + x.w > g.x - GATE_LEAD));
       assert.ok(!course.obstacles.some(o => o.role === 'hazard' && o.x < g.x + 160 && o.x + o.w > g.x - GATE_LEAD));
+      // The question is read (up to 8 s) without a danger to dodge in the middle of it.
+      const reading = (x: number, w: number) => x < g.x && x + w > g.x - g.lead;
+      assert.ok(!course.gaps.some(x => reading(x.x, x.w)));
+      assert.ok(!course.obstacles.some(o => o.role === 'hazard' && reading(o.x, o.w)));
+      assert.ok(!course.enemies.some(e => reading(e.x, 80)));
       const s = gateStatement(g);
       assert.equal(s.option === s.answer, g.truth);
       assert.deepEqual(gateFor(course, `${stage}/${variant}/2026-11-24`), g);

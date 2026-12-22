@@ -1424,4 +1424,9 @@ export const VI_5: Record<string, string> = {
   '반 학생 모두의 진행 현황을 보거나 내보낼 때도 비밀번호를 물어요.':
     'Cũng hỏi mật khẩu khi xem hoặc xuất tiến độ của cả lớp.',
   '그림과 링크에 내 이름 넣기': 'Ghi tên tôi lên hình và đường liên kết',
+  '↑↑ 2단 점프!': '↑↑ Nhảy đôi!',
+  '↟ 점프 버튼': '↟ Nút Nhảy',
+  '⇣ 버튼 꾹': '⇣ Giữ nút',
+  '「점프」 버튼 · 한 번 더 누르면 2단 점프': 'Nút Nhảy · nhấn thêm lần nữa để nhảy đôi',
+  '「숙이기」 버튼 꾹 · 낮은 곳 지나기': 'Giữ nút Cúi · chui qua chỗ thấp',
 };

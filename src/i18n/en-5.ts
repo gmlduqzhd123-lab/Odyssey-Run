@@ -1440,4 +1440,9 @@ export const EN_5: Record<string, string> = {
   '반 학생 모두의 진행 현황을 보거나 내보낼 때도 비밀번호를 물어요.':
     "It also asks for the PIN to view or export the whole class's progress.",
   '그림과 링크에 내 이름 넣기': 'Put my name on the picture and link',
+  '↑↑ 2단 점프!': '↑↑ Double jump!',
+  '↟ 점프 버튼': '↟ Jump button',
+  '⇣ 버튼 꾹': '⇣ Hold button',
+  '「점프」 버튼 · 한 번 더 누르면 2단 점프': 'Jump button · press again to double-jump',
+  '「숙이기」 버튼 꾹 · 낮은 곳 지나기': 'Hold the Duck button · go under low places',
 };

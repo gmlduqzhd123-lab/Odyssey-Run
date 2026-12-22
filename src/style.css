@@ -4556,9 +4556,6 @@ body {
 .prologue-card p {
   margin: 0 0 12px;
 }
-.prepare.simple [data-action='start'] {
-  margin-top: 18px;
-}
 .more-options {
   margin-top: 22px;
   text-align: left;
@@ -4877,5 +4874,80 @@ body {
   .home-bottom > .text-button {
     padding-left: 4px;
     padding-right: 4px;
+  }
+}
+
+/* ---- Always in reach, readable while running (2026-12-22) ---- */
+/* The button that starts (or repeats) a voyage stays at the bottom of its panel however long the
+   panel is, so nobody has to scroll to find it. */
+.panel-actions,
+.special-result > .button-row {
+  position: sticky;
+  bottom: 0;
+  z-index: 2;
+  margin: 12px -4% 0;
+  padding: 12px 4% 14px;
+  background: linear-gradient(#f8f0dc00, #f8f0dc 10px);
+}
+.panel:has(> .panel-actions) {
+  padding-bottom: 0;
+}
+.panel.prepare > .panel-actions .primary {
+  width: min(62%, 420px);
+}
+.touch-controls small {
+  white-space: nowrap;
+}
+#app[data-touch] .play-ui .control small {
+  display: none;
+}
+.play-ui .run-details > .quiet {
+  display: none;
+}
+.play-ui .route-progress > span {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+@media (orientation: portrait) and (max-width: 700px) {
+  .panel.prepare > .panel-actions .primary {
+    width: 100%;
+  }
+}
+/* Short landscape phones: hearts, score and progress at a size a running child can read. The
+   hero's name and the word "score" say nothing new there, so they make the room. */
+@media (orientation: landscape) and (max-height: 420px) {
+  #app[data-portrait='false'] .play-ui .hud:not(.hud-two) .hud-caption:not([translate]) {
+    display: none;
+  }
+  #app[data-portrait='false'] .play-ui .hp-block strong,
+  #app[data-portrait='false'] .play-ui .score-block strong {
+    font-size: 26px;
+  }
+  #app[data-portrait='false'] .play-ui .route-progress {
+    font-size: 13px;
+  }
+  #app[data-portrait='false'] .play-ui .route-progress span {
+    margin-bottom: 5px;
+  }
+  #app[data-portrait='false'] .play-ui .route-progress progress {
+    height: 9px;
+  }
+  #app[data-portrait='false'] .play-ui .route-progress #progress-label {
+    font-size: 14px;
+  }
+  #app[data-portrait='false'] .play-ui .run-details {
+    font-size: 13px;
+    padding: 2px 10px;
+  }
+  #app[data-portrait='false'] .play-ui .run-details #stars {
+    font-size: 15px;
+    font-weight: 700;
+  }
+  #app[data-portrait='false'] .play-ui .run-details #effects {
+    font-size: 13px;
+  }
+  #app[data-portrait='false'] .play-ui .adventure-hud {
+    font-size: 12px;
   }
 }

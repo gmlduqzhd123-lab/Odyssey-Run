@@ -35,6 +35,8 @@ export interface SceneHost {
   ghost(): {x: number; friend: boolean} | null;
   // How far the run is between its last two steps (0 to 1), to draw smoothly in between.
   blend?(): number;
+  // The player uses the on-screen buttons (captions name them instead of keys).
+  touch?(): boolean;
 }
 // What the hero says at a few moments of a run.
 const SPEECH: Record<string, string> = {
@@ -102,6 +104,9 @@ export class World extends Phaser.Scene {
   }
   private speechLife = 0;
   private said = new Set<string>();
+  // Danger signs: the kinds already named in this run, and whether each danger's sign names it.
+  private met = new Set<string>();
+  private signs = new Map<string, boolean>();
   private cue!: Phaser.GameObjects.Text;
   // Photo mode: the hero drawn in a chosen pose over the paused course (null while playing).
   private posed: 'run' | 'jump' | 'crouch' | 'cheer' | null = null;
@@ -219,9 +224,8 @@ export class World extends Phaser.Scene {
         fontFamily: "'Odyssey UI', sans-serif",
         testString: TEST_STRING,
         fontSize: '17px',
-        color: '#f8e8bd',
-        stroke: '#20394b',
-        strokeThickness: 4,
+        fontStyle: 'bold',
+        color: '#fff6dc',
         resolution: this.host.density(),
       })
       .setOrigin(0.5)
@@ -501,6 +505,8 @@ export class World extends Phaser.Scene {
       this.chest = this.add.image(run.treasure.x, run.treasure.y, 'chest').setOrigin(0).setDepth(6);
     this.photo(null);
     this.said.clear();
+    this.met.clear();
+    this.signs.clear();
     this.speechLife = 0;
     this.speech.setText('');
     this.flash = this.land = 0;
@@ -603,7 +609,7 @@ export class World extends Phaser.Scene {
           fontFamily: "'Odyssey UI', sans-serif",
           testString: TEST_STRING,
           fontStyle: 'bold',
-          fontSize: '18px',
+          fontSize: `${this.textSize(18, 15, 24)}px`,
           color:
             kind === 'hurt' || kind === 'mission-fail' || (kind === 'gate' && message?.startsWith('아쉬워요'))
               ? this.host.cosmetics().colorSafe
@@ -654,7 +660,11 @@ export class World extends Phaser.Scene {
     const [own, harbor] = this.painted;
     if (!own) return;
     const place = (img: Phaser.GameObjects.Image, view: ViewId, progress: number, alpha: number) => {
-      const f = this.textures.getFrame('landscape-sheet', 'painted-' + view);
+      // Each panel's frame sits on its own sheet (the strait's is not on the landscape sheet); asking
+      // the wrong sheet quietly gives that sheet's first panel, the beach.
+      const sheet = REGIONS[view].sheet,
+        name = 'painted-' + view,
+        f = this.textures.get(sheet).has(name) ? this.textures.getFrame(sheet, name) : null;
       if (!f || alpha <= 0) {
         img.setVisible(false);
         return;
@@ -663,7 +673,7 @@ export class World extends Phaser.Scene {
         w = f.width * scale,
         h = f.height * scale,
         soft = this.softPainting(view, f);
-      (soft ? img.setTexture(soft) : img.setTexture('landscape-sheet', 'painted-' + view))
+      (soft ? img.setTexture(soft) : img.setTexture(sheet, name))
         .setDisplaySize(w, h)
         .setPosition(-progress * (w - this.view.width), 330 - h)
         .setAlpha(alpha)
@@ -827,44 +837,6 @@ export class World extends Phaser.Scene {
         .setPosition(e.projectile.x - cam, e.projectile.y)
         .setVisible(e.projectile.active && x > -200 && x < this.view.width + 90);
     });
-    const incoming = r.enemyStates
-        .filter(e => e.warning && !e.defeated && e.x + e.w > r.x - 32)
-        .sort((a, b) => a.x - b.x)[0],
-      hazard = r.course.obstacles
-        .filter(o => o.role === 'hazard' && o.x - r.x <= 700 && o.x + o.w > r.x - 32)
-        .sort((a, b) => a.x - b.x)[0];
-    const hazardFirst = hazard && (!incoming || hazard.x < incoming.x);
-    this.warning
-      .setX(this.view.width * 0.615)
-      .setText(
-        translate(
-          hazardFirst
-            ? hazard.kind === 'hand'
-              ? '! 거인의 손 · 숙이기'
-              : hazard.kind === 'pounder'
-                ? '! 내려치는 기둥 · 숙이기'
-                : hazard.kind === 'falling'
-                  ? '! 낙석 · 점프'
-                  : hazard.kind === 'spikes'
-                    ? '! 가시 함정 · 점프'
-                    : '! 위험 장애물 · 점프'
-            : incoming
-              ? incoming.repelled
-                ? '등불이 지켜 주고 있어요'
-                : `! ${ENEMY_TYPES[incoming.kind].name} · ${ENEMY_TYPES[incoming.kind].hint}`
-              : r.course.platforms.some(p => p.crumble && p.x - r.x <= 600 && p.x + p.w > r.x)
-                ? '! 무너지는 다리 · 점프로 건너기'
-                : r.course.currents?.some(z => z.x - r.x <= 600 && z.x + z.w > r.x)
-                  ? '! 카리브디스의 소용돌이 · 점프로 건너기'
-                  : r.course.platforms.some(p => p.lift && p.x - r.x <= 600 && p.x + p.w > r.x)
-                    ? '! 오르내리는 발판 · 낮을 때 올라타거나 점프'
-                    : r.course.spells?.some(z => z.x - r.x <= 600 && z.x + z.w > r.x)
-                      ? r.moly > 0
-                        ? `몰리 약초가 지켜 주고 있어요 · ${Math.ceil(r.moly)}초`
-                        : '! 키르케의 마법 · 2단 점프 봉인'
-                      : '',
-        ),
-      );
     const fx = this.fx;
     fx.clear();
     // A low gate hangs from two chains, so it reads as something to duck under rather than a wall
@@ -939,13 +911,9 @@ export class World extends Phaser.Scene {
     r.course.obstacles
       .filter(o => o.role === 'hazard' && o.x - r.x <= 700 && o.x + o.w > r.x - 32)
       .forEach(o => {
-        const x = o.x - cam + o.w / 2;
-        // Colour-safe: a blue glow and a yellow sign instead of orange on orange.
+        // Colour-safe: a blue glow instead of an orange one.
         const safe = this.host.cosmetics().colorSafe;
         fx.fillStyle(safe ? 0x2f6fd0 : 0xe8b04d, safe ? 0.22 : 0.18).fillRect(o.x - cam - 8, 340, o.w + 16, 100);
-        fx.fillStyle(safe ? 0xffd500 : 0xeab758).fillTriangle(x, 300, x - 12, 322, x + 12, 322);
-        fx.lineStyle(2, 0x624c32, 1).lineBetween(x, 305, x, 312);
-        fx.fillStyle(0x624c32).fillCircle(x, 317, 1.5);
       });
     // Hazard marks: black-and-yellow striped frames around every hazard and active monster.
     if (this.host.cosmetics().hazardMarks) {
@@ -970,14 +938,6 @@ export class World extends Phaser.Scene {
           frame(e.x - cam, e.y, e.w, e.h);
       });
     }
-    const bigWarning = this.host.cosmetics().hazardMarks ? '24px' : '17px';
-    if (this.warning.style.fontSize !== bigWarning) this.warning.setFontSize(bigWarning);
-    r.enemyStates.forEach(e => {
-      if (!e.warning || e.defeated || e.repelled) return;
-      const x = e.x - cam + e.w / 2;
-      if (x < 50 || x > this.view.width - 30) return;
-      fx.fillStyle(0xe8be72, 0.7).fillTriangle(x, 300, x - 6, 310, x + 6, 310);
-    });
     this.drawKinds(r, cam, rt, reduced);
     drawAdventure(this.layers, r, cam, reduced);
     this.drawExtras(r, cam, rt);
@@ -1049,8 +1009,12 @@ export class World extends Phaser.Scene {
           : this.stage === 'wind'
             ? '↑ 바람길에서 가볍게 뛰어 보세요'
             : r.x < 2100
-              ? 'Space / ↑ · 점프, 한 번 더 누르면 2단 점프'
-              : '↓ 꾹 누르기 · 숙이기';
+              ? this.host.touch?.()
+                ? '「점프」 버튼 · 한 번 더 누르면 2단 점프'
+                : 'Space / ↑ · 점프, 한 번 더 누르면 2단 점프'
+              : this.host.touch?.()
+                ? '「숙이기」 버튼 꾹 · 낮은 곳 지나기'
+                : '↓ 꾹 누르기 · 숙이기';
     } else if (r.x > 22400 && r.course.mode !== 'endless') {
       captionX = 650;
       caption = this.stage === STAGES.at(-1) ? '이타카 항구가 보여요!' : '도착 항구가 보여요!';
@@ -1081,7 +1045,7 @@ export class World extends Phaser.Scene {
     if (gate && r.gateSaid === null && r.x < gate.x) {
       const g = gateStatement(gate),
         // A longer statement shows sooner: about 2.5 s plus a second per 9 letters (4.7–8 s at full speed).
-        lead = Math.min(2600, Math.max(1500, C.speed * (2.5 + (g.question.length + g.option.length) / 9)));
+        lead = Math.min(gate.lead, Math.max(1500, C.speed * (2.5 + (g.question.length + g.option.length) / 9)));
       if (r.x >= gate.x - lead) {
         captionX = 560;
         caption = `O/X · ${g.question} → ${g.option}\nO라면 점프해서 ⭕, X라면 그대로 달려 ❌`;
@@ -1111,11 +1075,151 @@ export class World extends Phaser.Scene {
       if (this.quiz)
         band.lineStyle(2, 0xf3d58b, 0.75).strokeRoundedRect(b.x - 14, b.y - 6, b.width + 28, b.height + 12, 12);
     }
+    this.bursts.forEach(({text}) => {
+      if (text.text)
+        band
+          .fillStyle(0x163042, 0.5 * text.alpha)
+          .fillRoundedRect(
+            text.x - text.width / 2 - 12,
+            text.y - text.height / 2 - 4,
+            text.width + 24,
+            text.height + 8,
+            10,
+          );
+    });
+    this.drawWarning(r, cam, rx, ry, band);
     this.burstY = caption ? Math.min(180, captionY - this.label.height / 2 - 30) : 180;
     if (!this.quiz && this.held && !this.bursts.length) {
       const h = this.held;
       this.held = null;
       this.feedback(h.kind, h.x, h.y, h.message);
+    }
+  }
+  // Text drawn on the canvas shrinks with the view: at least this many screen pixels on a phone.
+  private textSize(size: number, screen: number, most: number) {
+    return Math.round(Math.max(size, Math.min(most, screen / this.view.scale)));
+  }
+  // What to do about the next danger, on a sign right above it: 「↑ 점프!」 or 「↓ 숙여요!」. The first
+  // time a kind comes up in a run the sign also names it (and a boss's attacks are always named).
+  private drawWarning(r: Runner, cam: number, rx: number, ry: number, band: Phaser.GameObjects.Graphics) {
+    const near = (x: number, w: number, reach: number) => x - r.x <= reach && x + w > r.x - 32,
+      list: {
+        id: string;
+        kind: string;
+        x: number;
+        w: number;
+        top: number;
+        full: string;
+        act: 'jump' | 'jump2' | 'duck';
+      }[] = [];
+    r.enemyStates.forEach(e => {
+      if (!e.warning || e.defeated || e.repelled || e.x + e.w <= r.x - 32) return;
+      const {name, hint} = ENEMY_TYPES[e.kind];
+      list.push({
+        id: e.id,
+        kind: e.kind,
+        x: e.x,
+        w: e.w,
+        // Above the red 「!」 badge.
+        top: Math.min(e.y, C.ground - ENEMY_TYPES[e.kind].h) - 34,
+        full: `! ${name} · ${hint}`,
+        act: hint.includes('숙') ? 'duck' : hint.includes('2') ? 'jump2' : 'jump',
+      });
+    });
+    r.course.obstacles.forEach(o => {
+      if (o.role !== 'hazard' || !near(o.x, o.w, 700)) return;
+      const text: Partial<Record<typeof o.kind, string>> = {
+        hand: '! 거인의 손 · 숙이기',
+        pounder: '! 내려치는 기둥 · 숙이기',
+        falling: '! 낙석 · 점프',
+        spikes: '! 가시 함정 · 점프',
+      };
+      list.push({
+        id: o.id,
+        kind: o.kind,
+        // The column fills the space above its own foot: its sign stands just before it.
+        x: o.kind === 'pounder' ? o.x - 110 : o.x,
+        w: o.kind === 'pounder' ? 60 : o.w,
+        top: o.kind === 'pounder' || o.kind === 'falling' ? 312 : o.y - 16,
+        full: text[o.kind] ?? '! 위험 장애물 · 점프',
+        act: isCeiling(o.kind) ? 'duck' : 'jump',
+      });
+    });
+    r.course.gaps.forEach(g => {
+      if (!near(g.x, g.w, 600)) return;
+      const plank = r.course.platforms.find(p => p.x < g.x + g.w && p.x + p.w > g.x && p.y === C.ground),
+        full = plank?.crumble
+          ? '! 무너지는 다리 · 점프로 건너기'
+          : plank?.lift
+            ? '! 오르내리는 발판 · 낮을 때 올라타거나 점프'
+            : '! 낭떠러지 · 점프';
+      // A seesaw is walked over: no order to jump.
+      if (!plank?.seesaw)
+        list.push({
+          id: `gap-${g.x}`,
+          kind: plank?.crumble ? 'crumble' : plank?.lift ? 'lift' : 'gap',
+          x: g.x,
+          w: g.w,
+          top: 372,
+          full,
+          act: 'jump',
+        });
+    });
+    r.course.currents?.forEach(z => {
+      if (near(z.x, z.w, 600))
+        list.push({
+          id: `current-${z.x}`,
+          kind: 'current',
+          x: z.x,
+          w: z.w,
+          top: 392,
+          full: '! 카리브디스의 소용돌이 · 점프로 건너기',
+          act: 'jump',
+        });
+    });
+    const next = list.sort((a, b) => a.x - b.x)[0];
+    let text = '',
+      x = this.view.heroX,
+      y = ry - (r.sliding ? 70 : 132),
+      color = 0x163042;
+    if (next) {
+      // The sign keeps its wording while the same danger comes closer.
+      if (!this.signs.has(next.id)) {
+        this.signs.set(next.id, r.course.mode === 'boss' || !this.met.has(next.kind));
+        this.met.add(next.kind);
+      }
+      text = this.signs.get(next.id)
+        ? next.full
+        : next.act === 'duck'
+          ? '↓ 숙여요!'
+          : next.act === 'jump2'
+            ? '↑↑ 2단 점프!'
+            : '↑ 점프!';
+      x = next.x - cam + next.w / 2;
+      y = next.top;
+      color = next.act === 'duck' ? 0x1f5f8a : 0x8a3f1e;
+    } else if (r.enemyStates.some(e => e.warning && !e.defeated && e.repelled && e.x + e.w > r.x - 32))
+      text = '등불이 지켜 주고 있어요';
+    else if (r.course.spells?.some(z => near(z.x, z.w, 600)))
+      text = r.moly > 0 ? `몰리 약초가 지켜 주고 있어요 · ${Math.ceil(r.moly)}초` : '! 키르케의 마법 · 2단 점프 봉인';
+    text = translate(text);
+    const size = `${Math.round(this.textSize(18, 15, 26) * (this.host.cosmetics().hazardMarks ? 1.3 : 1))}px`;
+    if (this.warning.style.fontSize !== size) this.warning.setFontSize(size);
+    if (this.warning.text !== text) this.warning.setText(text);
+    const show = !!text && !this.posed && (r.state === 'playing' || r.state === 'paused');
+    this.warning.setVisible(show);
+    if (!show) return;
+    const w = this.warning.width + 22,
+      h = this.warning.height + 8;
+    x = Math.max(w / 2 + 8, Math.min(this.view.width - w / 2 - 8, x));
+    // Clear of the caption band, which it would otherwise cover on a tall danger.
+    if (this.label.text) y = Math.max(y, this.label.getBounds().bottom + h / 2 + 10);
+    this.warning.setPosition(x, y);
+    band.fillStyle(color, 0.92).fillRoundedRect(x - w / 2, y - h / 2, w, h, 9);
+    band.lineStyle(2, 0xfff1ce, 0.9).strokeRoundedRect(x - w / 2, y - h / 2, w, h, 9);
+    if (next) {
+      const tip = Math.max(x - w / 2 + 16, Math.min(x + w / 2 - 16, next.x - cam + next.w / 2));
+      band.fillStyle(0xfff1ce, 0.9).fillTriangle(tip - 7, y + h / 2, tip + 7, y + h / 2, tip, y + h / 2 + 8);
     }
   }
   // The comparison voyage runs along the ground beside the hero; only its distance is recorded.

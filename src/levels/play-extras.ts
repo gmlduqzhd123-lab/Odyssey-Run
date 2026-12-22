@@ -67,28 +67,46 @@ function clear(course: Course, from: number, to: number, reach: number) {
 // first third of the course.
 export interface Gate {
   x: number;
+  // How far before the gate the way is free of danger: the question shows only within it.
+  lead: number;
   quiz: string;
   // The option the statement names, and whether it is the right answer.
   option: 0 | 1 | 2;
   truth: boolean;
 }
 export const GATE_LEAD = 700;
+// The longest reading run-up looked for (the longest question at a young reader's pace).
+export const GATE_READ = 2600;
+// Can the question be read there without a danger to dodge? Boxes and planks may stand in the way:
+// touching them costs nothing.
+const readable = (course: Course, from: number, to: number) => {
+  const hit = (x: number, w: number) => x < to && x + w > from;
+  return (
+    !course.gaps.some(g => hit(g.x, g.w)) &&
+    !course.obstacles.some(o => o.role === 'hazard' && hit(o.x, o.w)) &&
+    !(course.currents ?? []).some(z => hit(z.x, z.w)) &&
+    !(course.spells ?? []).some(z => hit(z.x, z.w)) &&
+    !course.enemies.some(e => hit(e.x, 80))
+  );
+};
 export const GATE_O: Rect = {x: -22, y: 268, w: 44, h: 44};
 export const GATE_X: Rect = {x: -22, y: 396, w: 44, h: 44};
 export function gateFor(course: Course, seed: string): Gate | null {
   const length = course.length ?? C.length;
-  // Far from every monster if the course allows; a busy course settles for a little less room.
-  for (const reach of [700, 450, 300, 150])
-    for (let x = Math.round(length / 3 / 100) * 100; x < length - 3000; x += 100)
-      if (clear(course, x - GATE_LEAD, x + 160, reach)) {
-        const random = seeded('gate:' + seed),
-          id = quizIds[Math.floor(random() * quizIds.length)],
-          answer = QUIZ_ANSWERS[id],
-          truth = random() < 0.5,
-          wrong = ([0, 1, 2] as const).filter(i => i !== answer),
-          option = truth ? answer : wrong[Math.floor(random() * 2)];
-        return {x, quiz: id, option, truth};
-      }
+  // The longest run-up without a danger comes first (nobody reads while dodging), then distance from
+  // the next monster; a course too busy for either settles for the plain stretch before the gate.
+  for (let lead = GATE_READ; lead >= GATE_LEAD; lead -= 100)
+    for (const reach of [500, 300, 150])
+      for (let x = Math.round(length / 3 / 100) * 100; x < length - 3000; x += 100)
+        if (readable(course, x - lead, x + 160 + reach) && clear(course, x - GATE_LEAD, x + 160, 0)) {
+          const random = seeded('gate:' + seed),
+            id = quizIds[Math.floor(random() * quizIds.length)],
+            answer = QUIZ_ANSWERS[id],
+            truth = random() < 0.5,
+            wrong = ([0, 1, 2] as const).filter(i => i !== answer),
+            option = truth ? answer : wrong[Math.floor(random() * 2)];
+          return {x, lead, quiz: id, option, truth};
+        }
   return null;
 }
 export const gateStatement = (g: Gate) => {
