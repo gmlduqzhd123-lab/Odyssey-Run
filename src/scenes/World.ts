@@ -616,6 +616,7 @@ export class World extends Phaser.Scene {
             'chase-start',
             'chase',
             'revive',
+            'streak',
             'overtake',
           ].includes(kind)
             ? message || words[kind] || '새로운 발견!'

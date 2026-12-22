@@ -129,7 +129,7 @@ const plans: Record<StageId, {crates: number[]; pillars: number[]; gates: number
       pillars: [5000, 10000, 15500, 20200],
       gates: [6200, 11100, 16600, 22800],
       gaps: [8400, 13900, 19000],
-      rocks: [4000, 9200, 14800, 21000],
+      rocks: [4000, 9200, 21000],
     },
     wind: {
       crates: [3700, 7600, 12600, 17600, 21000],
@@ -160,15 +160,84 @@ const plans: Record<StageId, {crates: number[]; pillars: number[]; gates: number
       rocks: [],
     },
     sea: {
-      crates: [3600, 7300, 12000, 16300, 20500],
+      crates: [3600, 7300, 9300, 16300, 20500],
       pillars: [5100, 9800, 14700, 18800],
       gates: [6300, 10900, 17500, 21700],
       gaps: [8600, 13300, 19800],
       rocks: [],
     },
   };
+// Each island lays its twenty star trails its own way: how far each trail is moved along the course
+// (px; the beach is the pattern every student learns first) and the distance between its stars.
+const TRAILS: Record<StageId, {step: number; shift: number[]}> = {
+  beach: {step: 65, shift: []},
+  cave: {
+    step: 65,
+    shift: [150, -200, 80, 0, 220, -160, 0, 260, -240, 130, 240, -120, 200, -220, 160, -260, 110, 0, -180, -140],
+  },
+  wind: {
+    step: 75,
+    shift: [-140, -180, 60, 0, -220, 120, 0, -120, 230, -260, 170, 260, -160, 120, -230, 240, -110, 0, 150, 0],
+  },
+  circe: {
+    step: 55,
+    shift: [220, -110, -220, 0, 160, 260, 0, 140, -130, 250, -250, 190, -210, 260, 120, -150, 230, 0, -240, 120],
+  },
+  sea: {
+    step: 70,
+    shift: [-210, -130, 0, 0, 120, -250, 0, 220, 110, -140, 260, -220, 140, -170, 250, 130, -240, 0, -120, 180],
+  },
+  strait: {
+    step: 60,
+    shift: [110, -90, 0, 0, -160, 200, 0, -230, 170, 220, -120, 130, 250, -260, -140, 210, 140, 0, -210, -110],
+  },
+  palace: {
+    step: 50,
+    shift: [260, -240, 0, 0, 240, -110, 0, 170, -190, 160, 120, -250, 110, 220, -200, -120, 260, 0, -160, 220],
+  },
+};
+// Danger grows a little from island to island (12 to 17): monsters added to the seven of the first
+// plan, each on clear ground with time to land and look again. A ground one is jumped, an air one ducked.
+const MORE: Record<StageId, [EnemyKind, number][]> = {
+  beach: [],
+  cave: [],
+  wind: [],
+  circe: [['shade', 19300]],
+  sea: [
+    ['harpy', 6900],
+    ['harpy', 12650],
+    ['harpy', 19300],
+    ['crab', 23000],
+  ],
+  strait: [
+    ['harpy', 6900],
+    ['harpy', 12500],
+    ['harpy', 19300],
+    ['scylla', 23000],
+  ],
+  palace: [
+    ['shade', 2450],
+    ['shade', 6900],
+    ['shade', 12500],
+    ['shade', 19300],
+    ['stone', 23000],
+  ],
+};
+// A stretch without danger on every island, where the O/X question can be read (levels/play-extras).
+// It lies inside one 3,200px section that stays past the first third on all three courses.
+const QUIET: Record<StageId, readonly [number, number]> = {
+  beach: [16300, 18720],
+  cave: [9600, 14450],
+  // (The windy island has its own quiet stretch; the pounding column stays off this landing.)
+  wind: [14000, 15500],
+  circe: [13300, 16000],
+  sea: [9500, 12400],
+  strait: [16300, 18720],
+  palace: [16300, 18720],
+};
 function build(id: StageId): Course {
   const p = plans[id];
+  const quiet = (x: number, w: number) => x + w > QUIET[id][0] && x < QUIET[id][1];
   const obstacles: Obstacle[] = [];
   const add = (x: number, kind: Obstacle['kind'], role: Obstacle['role'], w: number, h: number, y = C.ground - h) =>
     obstacles.push({id: `${id}-${kind}-${x}`, x, y, w, h, kind, role});
@@ -200,9 +269,13 @@ function build(id: StageId): Course {
   const items: Collectible[] = [];
   // Twenty readable trails of five stars. Trails precede the hazards they teach.
   for (let group = 0; group < 20; group++) {
-    const start = 850 + group * 1150;
+    const {step, shift} = TRAILS[id];
+    let start = 850 + group * 1150 + (shift[group] ?? 0);
+    // Remixed courses move whole sections: a trail stays on one side of a section's edge.
+    const edge = Math.ceil((start - 3200) / 3200) * 3200 + 3200;
+    if (shift.length && start < edge && start + step * 4 >= edge) start = edge - step * 4 - 20;
     for (let j = 0; j < 5; j++) {
-      const x = start + j * 65;
+      const x = start + j * step;
       let y = 405;
       const obs = obstacles.find(o => x > o.x - 180 && x < o.x + o.w + 100);
       if (obs?.kind === 'gate') y = 421;
@@ -249,7 +322,12 @@ function build(id: StageId): Course {
     .map((x, i) => ({id: `${id}-enemy-ground-${i + 1}`, kind: groundKinds[id][i], x}));
   const air =
     id === 'beach' || id === 'sea' || id === 'circe' || id === 'strait' || id === 'palace'
-      ? [5700, 14000, 18200]
+      ? // The third one flew over the reading stretch (Circe's second did).
+        id === 'circe'
+        ? [5700, 9250, 18200]
+        : id === 'sea'
+          ? [5700, 14000, 18200]
+          : [5700, 14000, 9250]
       : id === 'cave'
         ? [4500, 12900, 19500]
         : [4300, 12000, 21600];
@@ -260,6 +338,7 @@ function build(id: StageId): Course {
       x,
     }),
   );
+  MORE[id].forEach(([kind, x], i) => enemies.push({id: `${id}-enemy-more-${i + 1}`, kind, x}));
   // Replace four crate encounters, leaving tutorial crate, pillars, gates and gaps.
   for (let i = obstacles.length - 1; i >= 0; i--)
     if (obstacles[i].kind === 'crate' && p.crates.slice(1).includes(obstacles[i].x)) obstacles.splice(i, 1);
@@ -349,6 +428,7 @@ function build(id: StageId): Course {
   const plan = ADVENTURE_PLANS[id];
   // Low items stay clear of spikes; a slide under a pounding column still collects them.
   const clearGround = (x: number, w: number = SPIKES.w, lowItems = true) =>
+    !quiet(x, w) &&
     !gaps.some(g => x > g.x - 450 && x < g.x + g.w + 450) &&
     !obstacles.some(o => x + w > o.x - 320 && x < o.x + o.w + 320) &&
     !enemies.some(e => x + w > e.x - 440 && x < e.x + 340) &&
@@ -371,7 +451,8 @@ function build(id: StageId): Course {
       placed++;
     }
   // A pounding column: it slams down as the hero comes near and stops just above a slide.
-  for (let x = 2400, placed = 0; x < 21800 && placed < POUNDERS; x += 25)
+  // (The cave has the giant's hand.)
+  for (let x = 2400, placed = 0; x < 21800 && placed < POUNDERS && id !== 'cave'; x += 25)
     if (
       clearGround(x, POUNDER.w, false) &&
       !items.some(i => i.x > x - 100 && i.x < x + POUNDER.w + 100 && i.y < 340) &&

@@ -1460,4 +1460,5 @@ export const EN_5: Record<string, string> = {
   '설치 · 기록': 'Install · Records',
   '수업 · 선생님': 'Class · Teacher',
   이어서: 'Continue',
+  '{n} 콤보! 콤보 점수 +{n}': 'Combo {n}! Combo points +{n}',
 };

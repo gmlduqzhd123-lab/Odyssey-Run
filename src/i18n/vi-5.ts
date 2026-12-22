@@ -1444,4 +1444,5 @@ export const VI_5: Record<string, string> = {
   '설치 · 기록': 'Cài đặt · Kỷ lục',
   '수업 · 선생님': 'Lớp học · Giáo viên',
   이어서: 'Tiếp tục',
+  '{n} 콤보! 콤보 점수 +{n}': 'Combo {n}! Điểm combo +{n}',
 };

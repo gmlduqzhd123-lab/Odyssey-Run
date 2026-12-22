@@ -209,6 +209,9 @@ try {
     await click('[data-action="stage:cave"]');
     await click('[data-action="start"]');
     await countdown();
+    // The cave is finished in this save, so its first monster waits at 2420 (withEarlyDanger).
+    await advance(2240);
+    await jump();
     await advance(3380);
     await jump();
     await advance(3900);

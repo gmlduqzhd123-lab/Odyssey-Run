@@ -4,7 +4,7 @@ import {constellationIds, storyIds, routeIds, stampIds, type ComboId} from '../l
 export const GHOST_SECONDS = 511;
 // The course layout a ghost was run on. Raise it when stars, items or springs move on the island
 // courses: an older ghost then shows as a run on the earlier course. Ghosts without it are layout 1.
-export const COURSE_LAYOUT = 2;
+export const COURSE_LAYOUT = 3;
 export interface Ghost {
   score: number;
   duration: number;

@@ -42,7 +42,7 @@ import {
   type Settings,
 } from '../storage/save';
 import {oldLayout} from '../storage/journal';
-import {VARIANTS, VARIANT_LABELS} from '../levels/variants';
+import {VARIANTS, VARIANT_LABELS, getCourse} from '../levels/variants';
 import {courseKey, isVariant, type VariantId} from '../levels/course-ids';
 import {showTab} from './tabs';
 import {padConnected, Controls} from '../input/controls';
@@ -89,7 +89,7 @@ import {clearNotes, readNotes} from './translation-report';
 import type {Results} from './device-check';
 import type {CardGame} from './word-cards';
 import {ScreenAwake} from '../systems/wake-lock';
-import {gateFor, isBlessing, treasureFor, type BlessingId} from '../levels/play-extras';
+import {gateFor, withEarlyDanger, isBlessing, treasureFor, type BlessingId} from '../levels/play-extras';
 import {chaseFor, dynamicsFor, missionsFor} from '../levels/play-dynamics';
 import {bossWeakPoints} from '../levels/bosses';
 import {prologueGuide} from '../levels/prologue';
@@ -717,7 +717,7 @@ export class App {
         simple
           ? `<details class="more-options"><summary>더 골라 보기 · 코스 · 도전 · 축복</summary>${pickers}</details>`
           : pickers
-      }<small>약 75초 · 몬스터 ${c.enemies.length}마리 · 아이템 8종 · 아이템 없이도 완주 가능</small><div class="panel-actions">${button('start', '이 섬 달리기 <span>→</span>', 'primary large')}</div></section></div>`,
+      }<small>약 75초 · 몬스터 ${(this.store.data.stages[this.selected].complete ? withEarlyDanger(c) : c).enemies.length}마리 · 아이템 8종 · 아이템 없이도 완주 가능</small><div class="panel-actions">${button('start', '이 섬 달리기 <span>→</span>', 'primary large')}</div></section></div>`,
       'prepare',
     );
   }
@@ -813,7 +813,9 @@ export class App {
               ? buildCustom(this.contest.stage, this.contest.blocks, this.contest.title)
               : this.special === 'duo' && this.duo?.course
                 ? buildCustom(this.duo.course.stage, this.duo.course.blocks, this.duo.course.title)
-                : undefined,
+                : !this.special && this.store.data.stages[this.selected].complete
+                  ? withEarlyDanger(getCourse(this.selected, this.selectedVariant))
+                  : undefined,
       this.special === 'daily' && this.daily && ['no-shield', 'magnet', 'lantern'].includes(this.daily.rule)
         ? (this.daily.rule as 'no-shield' | 'magnet' | 'lantern')
         : 'none',

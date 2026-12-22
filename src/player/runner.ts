@@ -31,6 +31,8 @@ import {
   MAX_COMBO,
   MAX_COMBO_POINTS,
   comboMultiplier,
+  STREAK_BONUS,
+  STREAK_EVERY,
   type BlessingId,
   type ComboKind,
   type Gate,
@@ -93,6 +95,7 @@ export interface RunnerEvent {
     | 'chase-start'
     | 'chase'
     | 'revive'
+    | 'streak'
     | 'weak';
   x: number;
   y: number;
@@ -323,6 +326,15 @@ export class Runner {
           ),
       );
       if (this.extras && this.fever <= 0) this.fill(FEVER_STEP);
+      if (this.extras && this.combo > STREAK_EVERY && this.combo < MAX_COMBO && this.combo % STREAK_EVERY === 0) {
+        this.comboPoints = Math.min(MAX_COMBO_POINTS, this.comboPoints + STREAK_BONUS);
+        this.events.push({
+          kind: 'streak',
+          x: this.x,
+          y: this.y - 45,
+          text: `${this.combo} 콤보! 콤보 점수 +${STREAK_BONUS}`,
+        });
+      }
     } else if (kind === 'hurt' || kind === 'fall') {
       this.combo = 0;
       this.feverGauge = 0;
