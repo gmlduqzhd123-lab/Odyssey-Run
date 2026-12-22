@@ -4909,6 +4909,14 @@ body {
   text-overflow: ellipsis;
   white-space: nowrap;
 }
+/* A hero high in the sky is behind the chips: let them see through. */
+.play-ui .run-details {
+  transition: opacity 0.2s;
+}
+.play-ui.aloft .run-details,
+.play-ui.aloft .adventure-hud:not(.quiet) {
+  opacity: 0.22;
+}
 @media (orientation: portrait) and (max-width: 700px) {
   .panel.prepare > .panel-actions .primary {
     width: 100%;

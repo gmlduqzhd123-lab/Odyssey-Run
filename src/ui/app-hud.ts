@@ -110,6 +110,12 @@ export const hudMethods = {
         'quiet',
         r.state === 'playing' && r.time >= 4 && r.time - this.hudNewsAt >= 3 && r.x < r.length * 0.9,
       );
+    // A hero carried up by the wind passes behind the chips: they turn see-through meanwhile.
+    const chips = innerHeight <= 420 ? 122 : innerHeight * 0.29,
+      head = (r.y - 100 + this.view.extraHeight) * this.view.scale;
+    this.ui
+      .querySelector('.play-ui')
+      ?.classList.toggle('aloft', !this.portrait && r.state === 'playing' && head < chips);
     // So do the map count and the help note: hearts, stars and progress are what a runner reads.
     const found = r.maps.size + r.weakHits.size;
     if (found !== this.foundNews || this.foundAt > r.time) [this.foundNews, this.foundAt] = [found, r.time];

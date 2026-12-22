@@ -20,6 +20,8 @@ import {heroPose, itemPose, enemyPose, obstaclePose} from '../rendering/poses';
 import {HOME_FILES, GAME_FILES, backgroundFiles} from '../assets/loading';
 import {GATE_O, GATE_X, gateStatement} from '../levels/play-extras';
 import {drawAdventure, drawChase, drawMoves, drawScenery, drawSpeed, drawWeather, type FxLayers} from './run-fx';
+import {chaserTexture} from './run-art';
+import {CHASERS} from '../levels/play-dynamics';
 // Phaser measures text with '|MÉqgy'; without the É the accented-letter font file is not
 // fetched for Korean and English players.
 const TEST_STRING = '|Mqgy';
@@ -47,6 +49,9 @@ const SPEECH: Record<string, string> = {
   revive: '고마워!',
 };
 const PAINTED_TOP: Record<string, number> = {'view-cave': 0.5, 'view-storm': 0.5, 'view-palace': 0.55};
+// Where a painting's lower edge meets the drawn sea, and how far out of focus it is drawn.
+const PAINTED_BASE = 356,
+  SOFTEN = 3.5;
 // The night route's painted stars would read as collectible starlight: cool them to blue.
 const PAINTED_TINT: Record<string, number> = {'view-night': 0x8f9cc8};
 export class World extends Phaser.Scene {
@@ -60,6 +65,7 @@ export class World extends Phaser.Scene {
   private ghostTag!: Phaser.GameObjects.Text;
   private boat!: Phaser.GameObjects.Image;
   private giant!: Phaser.GameObjects.Image;
+  private chaser: Phaser.GameObjects.Image | null = null;
   private obstacles: Phaser.GameObjects.Image[] = [];
   private items: Phaser.GameObjects.Image[] = [];
   private platforms: Phaser.GameObjects.Image[] = [];
@@ -382,6 +388,10 @@ export class World extends Phaser.Scene {
     this.bg.forEach((pair, i) =>
       pair.forEach(b => b.setTexture(`${id}-${['sky', 'far', 'mid'][i]}`).setDisplaySize(this.bgWidth, this.bgHeight)),
     );
+    // The near hills and temples stand level with the course: during a run they step back, so only
+    // what can be touched looks solid. The second copy is mirrored, which hides the seam.
+    this.bg[2].forEach(b => b.setAlpha(this.mode === 'run' ? 0.5 : 1));
+    this.bg.slice(1).forEach(pair => pair[1].setFlipX(true));
     this.groundArt.forEach(s => s.setTexture('terrain-sheet', `ground-${id}`).setVisible(false));
   }
   syncDisplay() {
@@ -437,7 +447,13 @@ export class World extends Phaser.Scene {
       this.painted.forEach(p => this.children.moveAbove(p, this.bg[2][1]));
       this.children.moveAbove(this.painted[1], this.painted[0]);
     }
-    decorFor(run.course).forEach(d => {
+    this.children.moveAbove(this.giant, this.painted[1]);
+    decorFor(run.course, [
+      ...run.springs,
+      ...run.ropes,
+      ...run.adventure.stories.map(t => t.x),
+      ...(run.gate ? [run.gate.x] : []),
+    ]).forEach(d => {
       const f = SCENERY_ART.frames[d.frame],
         w = (f.w / f.h) * d.h;
       this.decor.push({
@@ -445,8 +461,7 @@ export class World extends Phaser.Scene {
           .image(d.x, C.ground + 3, 'scenery', d.frame)
           .setOrigin(0, 1)
           .setDisplaySize(w, d.h)
-          .setAlpha(0.85)
-          .setTint(0xcfcac0),
+          .setAlpha(0.72),
         x: d.x,
         w,
       });
@@ -455,10 +470,7 @@ export class World extends Phaser.Scene {
       this.obstacles.push(
         o.kind === 'spikes'
           ? this.add.image(o.x, o.y, 'scenery', 'spikes').setOrigin(0).setDisplaySize(o.w, o.h)
-          : this.add
-              .image(o.x, o.y, o.kind === 'falling' ? 'rock' : o.kind)
-              .setOrigin(0)
-              .setDisplaySize(o.w, o.h),
+          : this.outlined(o.kind === 'falling' ? 'rock' : o.kind, o),
       );
     });
     run.course.items.forEach(i => {
@@ -538,6 +550,8 @@ export class World extends Phaser.Scene {
     this.bursts = [];
     this.chest?.destroy();
     this.chest = null;
+    this.chaser?.destroy();
+    this.chaser = null;
   }
   feedback(kind: string, x: number, y: number, message?: string) {
     // A hit flashes the screen for a blink (never with reduced motion).
@@ -669,13 +683,13 @@ export class World extends Phaser.Scene {
         img.setVisible(false);
         return;
       }
-      const scale = Math.max(190 / f.height, (this.view.width * 1.2) / f.width),
+      const scale = Math.max(190 / f.height, (this.view.width * 1.35) / f.width),
         w = f.width * scale,
         h = f.height * scale,
         soft = this.softPainting(view, f);
       (soft ? img.setTexture(soft) : img.setTexture(sheet, name))
         .setDisplaySize(w, h)
-        .setPosition(-progress * (w - this.view.width), 330 - h)
+        .setPosition(-progress * (w - this.view.width), PAINTED_BASE - h)
         .setAlpha(alpha)
         .setTint(PAINTED_TINT[view] ?? 0xffffff)
         .setVisible(true);
@@ -684,6 +698,54 @@ export class World extends Phaser.Scene {
       progress = reduced ? 0.35 : Math.min(1, Math.max(0, r.x / r.length));
     place(own, r.scenery, progress, 0.85 * (1 - mix));
     place(harbor, 'view-ithaca', reduced ? 0.6 : 0.4 + 0.3 * mix, 0.85 * mix);
+  }
+  // Something comes up behind the hero during the chase, closer with each hit. The cave's giant is
+  // the one already following; the others are drawn once (see run-art).
+  private drawChaser(r: Runner, rt: number, reduced: boolean) {
+    const on = r.chasing && !this.posed,
+      kind = CHASERS[r.stage].texture;
+    drawChase(this.layers, r);
+    if (!on || kind === 'giant') {
+      this.chaser?.setVisible(false);
+      return;
+    }
+    const key = chaserTexture(this, kind);
+    this.chaser ??= this.add.image(0, 0, key).setOrigin(1, 1).setDepth(this.hero.depth);
+    this.children.moveBelow(this.chaser, this.hero);
+    const near = Math.min(2, r.chaseHits),
+      bob = reduced ? 0 : Math.sin(rt * 5) * 6;
+    this.chaser
+      .setTexture(key)
+      .setDisplaySize(230, 210 + (reduced ? 0 : Math.sin(rt * 3.4) * 7))
+      .setPosition(this.view.heroX - 92 + near * 22 + bob, C.ground + 6)
+      .setVisible(true);
+  }
+  // An obstacle with a dark line around it, so it stands out from the painted columns and walls.
+  private outlined(key: string, o: {x: number; y: number; w: number; h: number}) {
+    const line = 3,
+      name = 'outlined-' + key,
+      source = this.textures.get(key).getSourceImage() as HTMLCanvasElement,
+      px = Math.ceil((line * source.width) / o.w),
+      py = Math.ceil((line * source.height) / o.h),
+      w = source.width + px * 2,
+      h = source.height + py * 2;
+    if (!this.textures.exists(name)) {
+      const canvas = this.textures.createCanvas(name, w, h),
+        ctx = canvas?.getContext();
+      if (!canvas || !ctx) return this.add.image(o.x, o.y, key).setOrigin(0).setDisplaySize(o.w, o.h);
+      for (let k = 0; k < 16; k++)
+        ctx.drawImage(source, px + px * Math.cos((k * Math.PI) / 8), py + py * Math.sin((k * Math.PI) / 8));
+      ctx.globalCompositeOperation = 'source-in';
+      ctx.fillStyle = '#22313b';
+      ctx.fillRect(0, 0, w, h);
+      ctx.globalCompositeOperation = 'source-over';
+      ctx.drawImage(source, px, py);
+      canvas.refresh();
+    }
+    return this.add
+      .image(o.x, o.y, name)
+      .setOrigin(px / w, py / h)
+      .setDisplaySize((o.w * w) / source.width, (o.h * h) / source.height);
   }
   // A copy of a painting whose top and bottom fade out, made once per painting: the panel melts
   // into the sky above and the sea below instead of ending in straight lines.
@@ -695,7 +757,20 @@ export class World extends Phaser.Scene {
       canvas = this.textures.createCanvas(key, w, h),
       ctx = canvas?.getContext();
     if (!canvas || !ctx) return null;
-    ctx.drawImage(f.source.image as CanvasImageSource, f.cutX, f.cutY, w, h, 0, 0, w, h);
+    // Out of focus and a little hazy: painted roofs, columns and floating rocks must not look like
+    // something to stand on. (Drawn small and back up: canvas filters are missing in older Safari.)
+    const small = document.createElement('canvas');
+    small.width = Math.round(w / SOFTEN);
+    small.height = Math.round(h / SOFTEN);
+    const blur = small.getContext('2d');
+    if (blur) {
+      blur.imageSmoothingQuality = 'high';
+      blur.drawImage(f.source.image as CanvasImageSource, f.cutX, f.cutY, w, h, 0, 0, small.width, small.height);
+      ctx.imageSmoothingQuality = 'high';
+      ctx.drawImage(small, 0, 0, w, h);
+    } else ctx.drawImage(f.source.image as CanvasImageSource, f.cutX, f.cutY, w, h, 0, 0, w, h);
+    ctx.fillStyle = view === 'view-cave' ? 'rgba(58,68,88,.28)' : 'rgba(206,222,230,.26)';
+    ctx.fillRect(0, 0, w, h);
     ctx.globalCompositeOperation = 'destination-in';
     const fade = ctx.createLinearGradient(0, 0, 0, h);
     fade.addColorStop(0, 'rgba(0,0,0,0)');
@@ -718,9 +793,11 @@ export class World extends Phaser.Scene {
     const cam = rx - this.view.heroX;
     const dark = this.stage === 'cave';
     const reduced = this.host.reduced();
+    // Only the far layers move, and slowly (nothing big slides past the eyes); still with reduced motion.
+    const far = reduced ? 0 : Math.max(0, rx);
     this.backgroundScroll(0, 310);
-    this.backgroundScroll(1, 100);
-    this.backgroundScroll(2, 0);
+    this.backgroundScroll(1, 100 + far * DISPLAY.farParallax);
+    this.backgroundScroll(2, far * DISPLAY.nearParallax);
     this.drawPainted(r, reduced);
     const g = this.ground;
     g.clear();
@@ -945,7 +1022,7 @@ export class World extends Phaser.Scene {
     drawWeather(this.layers, r, reduced);
     drawSpeed(this.layers, r, rt, reduced);
     drawScenery(this.layers, r, rt, reduced);
-    drawChase(this.layers, r, rt, ry, reduced);
+    this.drawChaser(r, rt, reduced);
     this.drawGhost(r, cam);
     this.drawHero(r, ry, reduced);
     this.drawCostume(
@@ -995,7 +1072,13 @@ export class World extends Phaser.Scene {
     }
     this.giant
       .setVisible(this.stage === 'cave')
-      .setPosition(this.view.heroX - 192 + (r.hp <= 0 ? 140 : r.hp === 3 ? -45 : r.hp === 2 ? 15 : 63), 440)
+      .setPosition(
+        this.view.heroX -
+          192 +
+          (r.hp <= 0 ? 140 : r.hp === 3 ? -45 : r.hp === 2 ? 15 : 63) +
+          (r.chasing ? 70 + (reduced ? 0 : Math.sin(rt * 5) * 6) : 0),
+        440,
+      )
       .setDisplaySize(170, 230);
     // Pick the final caption first: Text.setText re-renders whenever the value changes.
     let caption = '',

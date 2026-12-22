@@ -6,8 +6,9 @@ export const DISPLAY = {
   maxPixels: 3840 * 2160,
   maxDeviceRatio: 2,
   svgDensity: 2,
-  farParallax: 0,
-  nearParallax: 0,
+  // Shares of the running speed at which the far and near backdrop layers drift by.
+  farParallax: 0.01,
+  nearParallax: 0.03,
 } as const;
 // minWidth narrows the logical view (zooming in) for the portrait game strip; the hero keeps
 // at least 192 logical px behind it, so about 1.6 s of the course ahead stays in view.

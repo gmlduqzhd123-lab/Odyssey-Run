@@ -1429,4 +1429,6 @@ export const VI_5: Record<string, string> = {
   '⇣ 버튼 꾹': '⇣ Giữ nút',
   '「점프」 버튼 · 한 번 더 누르면 2단 점프': 'Nút Nhảy · nhấn thêm lần nữa để nhảy đôi',
   '「숙이기」 버튼 꾹 · 낮은 곳 지나기': 'Giữ nút Cúi · chui qua chỗ thấp',
+  '먼 배경은 아주 천천히만 움직여요. 켜면 배경이 완전히 멈추고, 장식 무늬와 바람 표시도 줄여요. 달리기·점프와 위험 신호는 유지돼요.':
+    'Phông nền xa chỉ chuyển động rất chậm. Bật lên thì nền dừng hẳn, hoa văn trang trí và dấu gió cũng giảm. Chạy, nhảy và tín hiệu nguy hiểm vẫn giữ nguyên.',
 };

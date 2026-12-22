@@ -48,7 +48,11 @@ const SETS: Record<StageId, DecorFrame[]> = {
   palace: ['banner', 'torch', 'vase', 'banner'],
 };
 const HEIGHT: Record<DecorFrame, number> = {banner: 118, torch: 96, ruins: 84, vase: 54, sign: 52};
-export function decorFor(course: Pick<Course, 'id' | 'gaps' | 'obstacles' | 'platforms' | 'length'>): Decor[] {
+// taken: other places something stands at (springs, ropes, the O/X gate).
+export function decorFor(
+  course: Pick<Course, 'id' | 'gaps' | 'obstacles' | 'platforms' | 'items' | 'length'>,
+  taken: number[] = [],
+): Decor[] {
   const end = (course.length ?? C.length) - 600,
     set = SETS[course.id],
     out: Decor[] = [];
@@ -56,10 +60,14 @@ export function decorFor(course: Pick<Course, 'id' | 'gaps' | 'obstacles' | 'pla
   const clear = (x: number) =>
     !course.gaps.some(g => x > g.x - 160 && x < g.x + g.w + 120) &&
     !course.obstacles.some(o => x > o.x - 240 && x < o.x + o.w + 180) &&
-    !course.platforms.some(p => (p.crumble || p.lift || p.seesaw) && x > p.x - 160 && x < p.x + p.w + 120);
+    !course.platforms.some(p => (p.crumble || p.lift || p.seesaw) && x > p.x - 160 && x < p.x + p.w + 120) &&
+    !taken.some(t => x > t - 170 && x < t + 60);
+  // Nor behind a star or an item: a picture there hides what is worth taking.
+  const free = (x: number, frame: DecorFrame) =>
+    !course.items.some(i => i.x > x - 30 && i.x < x + HEIGHT[frame] + 30 && i.y > C.ground - HEIGHT[frame] - 40);
   for (let x = 520, n = 0; x < end; x += 25) {
-    if (!clear(x)) continue;
     const frame = set[n % set.length];
+    if (!clear(x) || !free(x, frame)) continue;
     out.push({id: `${course.id}-decor-${n}`, frame, x, h: HEIGHT[frame]});
     n++;
     x += 1300;

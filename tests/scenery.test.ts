@@ -97,6 +97,9 @@ test('decorations stand clear of gaps, obstacles and the crumbling bridge', () =
       assert.ok(d.frame in SCENERY_ART.frames);
       assert.ok(!c.gaps.some(g => d.x > g.x - 160 && d.x < g.x + g.w + 120), `${id} ${d.id}`);
       assert.ok(!c.obstacles.some(o => d.x > o.x - 240 && d.x < o.x + o.w + 180), `${id} ${d.id}`);
+      // No star or item is drawn over it.
+      const w = (SCENERY_ART.frames[d.frame].w / SCENERY_ART.frames[d.frame].h) * d.h;
+      assert.ok(!c.items.some(i => i.x > d.x - 20 && i.x < d.x + w + 20 && i.y > C.ground - d.h - 20), `${id} ${d.id}`);
     }
   }
 });
